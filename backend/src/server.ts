@@ -1,15 +1,18 @@
-import express from 'express';
-import cors from 'cors';
+import app from './app';
 import { config } from './config';
-import healthRoutes from './routes/health.routes';
 
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-app.use('/api', healthRoutes);
-
-app.listen(config.port, () => {
-  console.log(`Server is running on http://localhost:${config.port}`);
+const server = app.listen(config.port, () => {
+  console.log(
+    `Server is running on http://localhost:${config.port} (${config.nodeEnv})`,
+  );
 });
 
+const shutdown = (signal: string) => {
+  console.log(`Received ${signal}. Shutting down gracefully...`);
+  server.close(() => {
+    process.exit(0);
+  });
+};
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
