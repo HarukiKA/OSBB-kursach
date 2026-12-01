@@ -1,7 +1,7 @@
 {
   "name": "osbb-backend",
   "version": "1.0.0",
-  "description": "Backend for automated OSBB system",
+  "description": "Backend-osbb",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
