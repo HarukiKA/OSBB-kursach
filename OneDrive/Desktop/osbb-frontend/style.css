@@ -1,0 +1,176 @@
+/* ============================================
+   Стилі сайту ОСББ.
+   Кольори винесені в змінні, щоб їх було легко змінити.
+   ============================================ */
+:root {
+  --bg: #f4f7fa;       /* фон сторінки */
+  --white: #ffffff;
+  --text: #1d2733;
+  --gray: #5d6b7a;
+  --line: #dde3ea;     /* кольори рамок */
+  --blue: #1769aa;
+  --dark-blue: #0f4f82;
+  --green: #1b7f4b;
+  --red: #c0392b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---------- Верхнє меню ---------- */
+.topbar {
+  background: var(--blue);
+  color: white;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;        /* на вузькому екрані елементи переходять на новий рядок */
+  align-items: center;
+  gap: 12px 24px;
+}
+.brand { color: white; font-weight: bold; font-size: 18px; text-decoration: none; }
+.topbar nav { flex: 1; }
+.topbar nav a { color: #e6f1fa; margin-right: 16px; text-decoration: none; }
+.topbar nav a:hover { text-decoration: underline; }
+
+/* ---------- Основний вміст ---------- */
+main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 26px; }
+h2 { font-size: 20px; margin-top: 28px; }
+
+/* ---------- Картка (біла рамка з тінню) ---------- */
+.card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+/* Сітка карток: колонки створюються автоматично залежно від ширини екрана */
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.big-number { font-size: 28px; font-weight: bold; }
+.red { color: var(--red); }
+.green { color: var(--green); }
+.muted { color: var(--gray); font-size: 14px; }
+
+/* ---------- Головний банер ---------- */
+.hero {
+  background: var(--blue);
+  color: white;
+  border-radius: 10px;
+  padding: 28px 20px;
+  margin-bottom: 20px;
+}
+.hero h1 { margin-top: 0; }
+
+/* ---------- Вкладки ---------- */
+.tabs { border-bottom: 2px solid var(--line); margin-bottom: 16px; }
+.tab-button {
+  border: none;
+  background: none;
+  padding: 10px 14px;
+  font-size: 16px;
+  color: var(--gray);
+  cursor: pointer;
+}
+.tab-button.active { color: var(--blue); font-weight: bold; border-bottom: 3px solid var(--blue); }
+
+/* ---------- Кнопки ---------- */
+.button {
+  display: inline-block;
+  border: none;
+  border-radius: 8px;
+  background: var(--blue);
+  color: white;
+  padding: 9px 16px;
+  font-size: 16px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.button:hover { background: var(--dark-blue); }
+.button.gray { background: #e8eef4; color: var(--text); }
+.button.small { padding: 5px 10px; font-size: 14px; }
+
+/* ---------- Форми ---------- */
+.form-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+}
+label { display: block; font-size: 14px; color: var(--gray); }
+input, select, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 10px;
+  font-size: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+input[type=checkbox] { display: inline; width: auto; }
+.full-width { grid-column: 1 / -1; }   /* елемент на всю ширину форми */
+
+/* ---------- Таблиці ---------- */
+table.responsive { width: 100%; border-collapse: collapse; background: var(--white); }
+table.responsive th, table.responsive td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+table.responsive th { background: #eef3f8; font-size: 14px; color: var(--gray); }
+
+/* ---------- Мітки статусу заявки ---------- */
+.badge { padding: 2px 10px; border-radius: 12px; font-size: 13px; background: #e8eef4; }
+.badge.new { background: #fdeccd; }
+.badge.in_progress { background: #d6e9f8; }
+.badge.done { background: #d5efe0; }
+
+/* ---------- Списки, опитування, коментарі ---------- */
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { margin-bottom: 12px; }
+.comment { border-left: 3px solid var(--line); padding-left: 10px; margin: 6px 0; font-size: 14px; }
+.poll-line { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; }
+.bar { flex: 1; min-width: 80px; height: 10px; background: #e8eef4; border-radius: 6px; overflow: hidden; }
+.bar div { height: 100%; background: var(--blue); }
+.hint { background: #fff8e1; border: 1px solid #f0d98a; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; }
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+
+/* ---------- Повідомлення внизу екрана ---------- */
+.message {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  color: white;
+  background: var(--green);
+}
+.message.error { background: var(--red); }
+
+/* ---------- Телефон: таблиця стає списком карток ---------- */
+@media (max-width: 640px) {
+  table.responsive thead { display: none; }
+  table.responsive, table.responsive tbody, table.responsive tr, table.responsive td { display: block; width: 100%; }
+  table.responsive tr { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+  table.responsive td { display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+  /* підпис стовпця беремо з атрибута data-label */
+  table.responsive td::before { content: attr(data-label); color: var(--gray); text-align: left; }
+}
+
+/* ---------- Друк квитанції: ховаємо все зайве ---------- */
+@media print {
+  .topbar, .tabs, .no-print { display: none; }
+}
