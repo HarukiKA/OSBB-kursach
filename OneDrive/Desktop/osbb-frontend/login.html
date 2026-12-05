@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вхід — ОСББ «Затишок»</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main style="max-width: 460px">
+    <h1>Вхід до системи</h1>
+    <div class="hint" id="hint"></div>
+
+    <form class="card" id="login-form">
+      <label>Email
+        <input type="email" name="email" required>
+      </label>
+      <br>
+      <label>Пароль
+        <input type="password" name="password" required>
+      </label>
+      <p class="red" id="login-error"></p>
+      <button class="button" type="submit">Увійти</button>
+    </form>
+  </main>
+
+  <script src="server.js"></script>
+  <script src="common.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>

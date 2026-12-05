@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Головна — ОСББ «Затишок»</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Верхнє меню малює скрипт (функція drawMenu) -->
+  <header class="topbar" id="topbar"></header>
+
+  <main>
+    <section class="hero">
+      <h1>ОСББ «Затишок»</h1>
+      <p>Облік внесків, заявки та оголошення вашого будинку в одному місці.</p>
+      <a class="button gray" href="login.html">Увійти до особистого кабінету</a>
+    </section>
+
+    <h2>Оголошення</h2>
+    <ul class="list" id="announcements"></ul>
+
+    <h2>Діючі тарифи</h2>
+    <div id="tariffs"></div>
+
+    <h2>Контакти</h2>
+    <div class="card">
+      <p><strong>Адреса:</strong> [вулиця, будинок]</p>
+      <p><strong>Телефон правління:</strong> [номер]</p>
+      <p><strong>Години прийому:</strong> [дні та години]</p>
+    </div>
+  </main>
+
+  <!-- Порядок важливий: спочатку server.js, потім common.js, потім скрипт сторінки -->
+  <script src="server.js"></script>
+  <script src="common.js"></script>
+  <script src="index.js"></script>
+</body>
+</html>

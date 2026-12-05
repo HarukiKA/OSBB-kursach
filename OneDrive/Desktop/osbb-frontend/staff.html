@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Панель працівника — ОСББ «Затишок»</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main>
+    <h1>Панель працівника ОСББ</h1>
+
+    <div class="tabs">
+      <button class="tab-button" data-tab="apartments">Квартири</button>
+      <button class="tab-button" data-tab="charges">Нарахування</button>
+      <button class="tab-button" data-tab="payments">Оплати</button>
+      <button class="tab-button" data-tab="debtors">Боржники</button>
+      <button class="tab-button" data-tab="requests">Заявки</button>
+      <button class="tab-button" data-tab="news">Оголошення й опитування</button>
+    </div>
+
+    <!-- Квартири -->
+    <section id="apartments" class="tab-panel">
+      <div class="toolbar">
+        <label>Пошук (квартира або співвласник)
+          <input type="search" id="apartment-search" placeholder="Наприклад: 12 або Коваль">
+        </label>
+      </div>
+      <div id="apartment-table"></div>
+
+      <h2>Додати квартиру</h2>
+      <form class="card form-grid" id="apartment-form">
+        <label>Будинок <input name="building" required placeholder="Будинок 1"></label>
+        <label>Номер квартири <input name="number" required></label>
+        <label>Площа, м² <input name="area" type="number" step="0.01" min="0.01" required></label>
+        <button class="button" type="submit">Додати</button>
+      </form>
+    </section>
+
+    <!-- Нарахування -->
+    <section id="charges" class="tab-panel">
+      <h2>Формування нарахувань</h2>
+      <form class="card form-grid" id="charge-form">
+        <label>Вид внеску <select name="typeId" id="charge-type"></select></label>
+        <label>Місяць <input type="month" name="month" id="charge-month" required></label>
+        <button class="button" type="submit">Нарахувати всім квартирам</button>
+      </form>
+      <p class="muted">Повторне формування за той самий місяць не створює дублікатів.</p>
+
+      <h2>Види внесків і ставки</h2>
+      <div id="types-table"></div>
+    </section>
+
+    <!-- Оплати -->
+    <section id="payments" class="tab-panel">
+      <h2>Реєстрація оплати</h2>
+      <form class="card form-grid" id="payment-form">
+        <label>Квартира <select name="apartmentId" id="payment-apartment"></select></label>
+        <label>Дата <input type="date" name="date" id="payment-date" required></label>
+        <label>Сума, грн <input type="number" name="amount" step="0.01" min="0.01" required></label>
+        <label>Примітка <input name="note" maxlength="255"></label>
+        <button class="button" type="submit">Зареєструвати</button>
+      </form>
+
+      <h2>Останні оплати</h2>
+      <div id="payment-table"></div>
+    </section>
+
+    <!-- Боржники -->
+    <section id="debtors" class="tab-panel">
+      <div class="toolbar">
+        <span class="muted" id="debt-total"></span>
+        <button class="button gray" id="csv-button">Зберегти у CSV</button>
+      </div>
+      <div id="debtor-table"></div>
+    </section>
+
+    <!-- Заявки -->
+    <section id="requests" class="tab-panel">
+      <ul class="list" id="request-list"></ul>
+    </section>
+
+    <!-- Оголошення й опитування -->
+    <section id="news" class="tab-panel">
+      <h2>Нове оголошення</h2>
+      <form class="card form-grid" id="news-form">
+        <label>Заголовок <input name="title" maxlength="150" required></label>
+        <label class="full-width">Текст <textarea name="text" rows="3" maxlength="2000" required></textarea></label>
+        <button class="button" type="submit">Опублікувати</button>
+      </form>
+
+      <h2>Нове опитування</h2>
+      <form class="card form-grid" id="poll-form">
+        <label class="full-width">Питання <input name="question" maxlength="200" required></label>
+        <label class="full-width">Варіанти відповіді (кожен з нового рядка, мінімум два)
+          <textarea name="options" rows="3" required></textarea>
+        </label>
+        <label>Діє до <input type="date" name="closesAt"></label>
+        <button class="button" type="submit">Створити</button>
+      </form>
+
+      <h2>Результати опитувань</h2>
+      <ul class="list" id="poll-results"></ul>
+    </section>
+  </main>
+
+  <script src="server.js"></script>
+  <script src="common.js"></script>
+  <script src="staff.js"></script>
+</body>
+</html>

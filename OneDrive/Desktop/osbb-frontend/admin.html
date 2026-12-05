@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Адмін-панель — ОСББ «Затишок»</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main>
+    <h1>Адміністрування системи</h1>
+
+    <div class="tabs">
+      <button class="tab-button" data-tab="users">Користувачі та ролі</button>
+      <button class="tab-button" data-tab="log">Журнал дій</button>
+      <button class="tab-button" data-tab="backup">Резервні копії</button>
+    </div>
+
+    <section id="users" class="tab-panel">
+      <div id="user-table"></div>
+      <p class="muted">Змінити власну роль або заблокувати власний акаунт неможливо.</p>
+    </section>
+
+    <section id="log" class="tab-panel">
+      <div id="log-table"></div>
+    </section>
+
+    <section id="backup" class="tab-panel">
+      <div class="card">
+        <p>Резервне копіювання бази даних виконується на сервері щодня о 02:00. Копії зберігаються 14 днів у каталозі <code>/var/backups/osbb</code> (підрозділ 4.2 пояснювальної записки).</p>
+        <p>Відновлення з копії виконується на сервері командою:</p>
+        <pre><code>zcat /var/backups/osbb/osbb_РРРР-ММ-ДД.sql.gz | sudo mysql osbb</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="server.js"></script>
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
