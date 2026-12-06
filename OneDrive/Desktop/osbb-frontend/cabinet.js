@@ -4,18 +4,21 @@
 let myCharges = [];
 
 // Якщо користувач не увійшов або це не співвласник — requireLogin відправить його на вхід
-const user = requireLogin(['owner']);
-if (user) {
-  drawMenu(user);
-  initTabs();
-  $('#hello').textContent = 'Вітаємо, ' + user.name;
+let user = null;
+(async function () {
+  user = await requireLogin(['owner']);
+  if (user) {
+    drawMenu(user);
+    initTabs();
+    $('#hello').textContent = 'Вітаємо, ' + user.name;
 
-  showOverview();
-  showCharges();
-  showRequests();
-  showPolls();
-  showNews();
-}
+    showOverview();
+    showCharges();
+    showRequests();
+    showPolls();
+    showNews();
+  }
+})();
 
 // ---------- Огляд: баланс по кожній квартирі ----------
 

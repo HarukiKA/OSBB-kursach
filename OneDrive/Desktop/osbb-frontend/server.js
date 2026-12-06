@@ -16,6 +16,9 @@
 // =====================================================================
 
 const STORAGE_KEY = 'osbb_data';
+const API_BASE = 'http://localhost:3000/api';
+const AUTH_TOKEN_KEY = 'authToken';
+const AUTH_USER_KEY = 'authUser';
 
 // ---------- Невеликі допоміжні функції ----------
 
@@ -167,12 +170,62 @@ function makeCharges(data, typeId, month) {
 
 // ---------- Користувач і права доступу ----------
 
-// Повертає того, хто зараз увійшов, або null
+function getAuthToken() {
+  return sessionStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+function setAuthSession(token, user) {
+  sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+  sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+  sessionStorage.setItem('userId', String(user.id));
+}
+
+function clearAuthSession() {
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  sessionStorage.removeItem(AUTH_USER_KEY);
+  sessionStorage.removeItem('userId');
+}
+
+// Повертає кешованого користувача, який зараз увійшов, або null
 function getCurrentUser() {
-  const id = Number(sessionStorage.getItem('userId'));
-  const data = loadData();
-  const user = data.users.find(function (u) { return u.id === id && u.active; });
-  return user || null;
+  const raw = sessionStorage.getItem(AUTH_USER_KEY);
+  if (raw) {
+    try {
+      const user = JSON.parse(raw);
+      return user && user.active ? user : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+// Перевіряє токен на бекенді й повертає актуального користувача або null
+async function fetchCurrentUser() {
+  const token = getAuthToken();
+  if (!token) {
+    clearAuthSession();
+    return null;
+  }
+
+  try {
+    const response = await fetch(API_BASE + '/auth/me', {
+      headers: { Authorization: 'Bearer ' + token },
+    });
+    if (!response.ok) {
+      clearAuthSession();
+      return null;
+    }
+    const payload = await response.json();
+    if (!payload || !payload.user) {
+      clearAuthSession();
+      return null;
+    }
+    setAuthSession(token, payload.user);
+    return payload.user;
+  } catch {
+    return getCurrentUser();
+  }
 }
 
 // Перевіряє, що користувач увійшов і має одну з потрібних ролей
@@ -183,21 +236,35 @@ function needRole(roles) {
   return user;
 }
 
-function login(email, password) {
-  const data = loadData();
-  const user = data.users.find(function (u) {
-    return u.email === email.trim().toLowerCase() && u.password === password && u.active;
+async function login(email, password) {
+  const response = await fetch(API_BASE + '/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email, password: password }),
   });
-  if (!user) throw new Error('Невірний email або пароль');
 
-  sessionStorage.setItem('userId', user.id);
-  addLog(data, user, 'Вхід у систему', '');
-  saveData(data);
-  return user;
+  const payload = await response.json().catch(function () { return {}; });
+  if (!response.ok) {
+    throw new Error(payload.message || 'Невірний email або пароль');
+  }
+
+  setAuthSession(payload.token, payload.user);
+  return payload.user;
 }
 
-function logout() {
-  sessionStorage.removeItem('userId');
+async function logout() {
+  const token = getAuthToken();
+  clearAuthSession();
+  if (token) {
+    try {
+      await fetch(API_BASE + '/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token },
+      });
+    } catch {
+      // Ігноруємо мережеві помилки при виході — локальна сесія вже очищена
+    }
+  }
 }
 
 // ---------- Публічні дані (бачать усі) ----------
