@@ -179,6 +179,6 @@ function downloadCsv(fileName, rows) {
   link.click();
 }
 
-// Підказка з демо-акаунтами для сторінки входу
-const DEMO_HINT = 'Демо-режим: дані зберігаються у вашому браузері. Акаунти: ' +
+// Підказка з тестовими акаунтами для сторінки входу
+const DEMO_HINT = 'Тестові акаунти: ' +
   '<b>owner@osbb.ua / owner123</b>, <b>staff@osbb.ua / staff123</b>, <b>admin@osbb.ua / admin123</b>.';

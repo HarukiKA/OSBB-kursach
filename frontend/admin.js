@@ -6,17 +6,21 @@ let user = null;
   if (user) {
     drawMenu(user);
     initTabs();
-    showUsers();
-    showLog();
+    try {
+      await Promise.all([showUsers(), showLog()]);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
   }
 })();
 
 // ---------- Користувачі ----------
 
-function showUsers() {
+async function showUsers() {
+  const users = await getUsers();
   const rows = [];
 
-  for (const person of getUsers()) {
+  for (const person of users) {
     // Себе змінювати не можна, тому для свого рядка поля вимкнені
     const disabled = person.id === user.id ? ' disabled' : '';
 
@@ -39,14 +43,13 @@ function showUsers() {
   $('#user-table').innerHTML = makeTable(['ПІБ', 'Email', 'Роль', 'Статус', ''], rows);
 }
 
-function saveUserClick(userId) {
+async function saveUserClick(userId) {
   try {
     const role = document.getElementById('role-' + userId).value;
     const active = document.getElementById('active-' + userId).checked;
-    updateUser(userId, role, active);
+    await updateUser(userId, role, active);
     showMessage('Зміни збережено');
-    showUsers();
-    showLog();
+    await Promise.all([showUsers(), showLog()]);
   } catch (error) {
     showMessage(error.message, true);
   }
@@ -54,9 +57,10 @@ function saveUserClick(userId) {
 
 // ---------- Журнал дій ----------
 
-function showLog() {
+async function showLog() {
+  const logs = await getLog();
   const rows = [];
-  for (const entry of getLog()) {
+  for (const entry of logs) {
     rows.push([entry.time, esc(entry.user), esc(entry.action), esc(entry.details) || '—']);
   }
   $('#log-table').innerHTML = makeTable(['Час', 'Користувач', 'Дія', 'Деталі'], rows);

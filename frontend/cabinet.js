@@ -12,11 +12,17 @@ let user = null;
     initTabs();
     $('#hello').textContent = 'Вітаємо, ' + user.name;
 
-    showOverview();
-    showCharges();
-    showRequests();
-    showPolls();
-    showNews();
+    try {
+      await Promise.all([
+        showOverview(),
+        showCharges(),
+        showRequests(),
+        showPolls(),
+        showNews(),
+      ]);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
   }
 })();
 
@@ -35,8 +41,8 @@ function balanceCard(title, balance) {
     '</div>';
 }
 
-function showOverview() {
-  const apartments = getMyApartments();
+async function showOverview() {
+  const apartments = await getMyApartments();
 
   let total = 0;
   let cards = '';
@@ -52,9 +58,9 @@ function showOverview() {
 
 // ---------- Нарахування, оплати, квитанція ----------
 
-function showCharges() {
-  myCharges = getMyCharges();
-  const myPayments = getMyPayments();
+async function showCharges() {
+  const [charges, myPayments] = await Promise.all([getMyCharges(), getMyPayments()]);
+  myCharges = charges;
 
   const chargeRows = [];
   const months = []; // місяці для списку у квитанції
@@ -106,8 +112,8 @@ $('#receipt-button').addEventListener('click', function () {
 
 // ---------- Заявки ----------
 
-function showRequests() {
-  const requests = getRequests();
+async function showRequests() {
+  const requests = await getRequests();
   let html = '';
   for (const request of requests) {
     html += '<li class="card">';
@@ -128,18 +134,18 @@ function showRequests() {
   $('#request-list').innerHTML = html;
 }
 
-onFormSubmit('request-form', function (values, form) {
-  addRequest(Number(values.apartmentId), values.title, values.description);
+onFormSubmit('request-form', async function (values, form) {
+  await addRequest(Number(values.apartmentId), values.title, values.description);
   showMessage('Заявку надіслано');
   form.elements.title.value = '';
   form.elements.description.value = '';
-  showRequests();
+  await showRequests();
 });
 
 // ---------- Опитування ----------
 
-function showPolls() {
-  const polls = getPolls();
+async function showPolls() {
+  const polls = await getPolls();
   let html = '';
 
   for (const poll of polls) {
@@ -174,11 +180,11 @@ function showPolls() {
   $('#poll-list').innerHTML = html;
 }
 
-function voteClick(pollId, optionId) {
+async function voteClick(pollId, optionId) {
   try {
-    vote(pollId, optionId);
+    await vote(pollId, optionId);
     showMessage('Ваш голос враховано');
-    showPolls();
+    await showPolls();
   } catch (error) {
     showMessage(error.message, true);
   }
@@ -186,8 +192,8 @@ function voteClick(pollId, optionId) {
 
 // ---------- Оголошення ----------
 
-function showNews() {
-  const announcements = getAnnouncements();
+async function showNews() {
+  const announcements = await getAnnouncements();
   let html = '';
   for (const item of announcements) {
     html += '<li class="card"><strong>' + esc(item.title) + '</strong>' +
