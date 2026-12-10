@@ -1,6 +1,9 @@
 // Панель працівника ОСББ.
 
 let user = null;
+let cachedApartments = [];
+let cachedDebtors = [];
+
 (async function () {
   user = await requireLogin(['staff']);
   if (user) {
@@ -12,30 +15,34 @@ let user = null;
     $('#payment-date').value = todayText;
     $('#charge-month').value = todayText.slice(0, 7);
 
-    showApartments();
-    showChargeTypes();
-    showPayments();
-    showDebtors();
-    showRequests();
-    showPolls();
+    try {
+      await Promise.all([
+        showApartments(),
+        showChargeTypes(),
+        showPayments(),
+        showDebtors(),
+        showRequests(),
+        showPolls(),
+      ]);
+    } catch (error) {
+      showMessage(error.message, true);
+    }
   }
 })();
 
 // Усі оновлення таблиць, які залежать від балансу
-function refreshBalances() {
-  showApartments();
-  showDebtors();
+async function refreshBalances() {
+  await Promise.all([showApartments(), showDebtors()]);
 }
 
 // ---------- Квартири ----------
 
-function showApartments() {
-  const apartments = getApartments();
+function renderApartmentsTable() {
   const search = $('#apartment-search').value.trim().toLowerCase();
 
   const rows = [];
   let options = '';
-  for (const apartment of apartments) {
+  for (const apartment of cachedApartments) {
     options += '<option value="' + apartment.id + '">' + apartment.label + ' — ' + esc(apartment.owner) + '</option>';
 
     // Пошук: шукаємо текст у назві квартири та імені власника
@@ -59,19 +66,24 @@ function showApartments() {
   if (selected) select.value = selected;
 }
 
-$('#apartment-search').addEventListener('input', showApartments);
+async function showApartments() {
+  cachedApartments = await getApartments();
+  renderApartmentsTable();
+}
 
-onFormSubmit('apartment-form', function (values, form) {
-  addApartment(values.building, values.number, Number(values.area));
+$('#apartment-search').addEventListener('input', renderApartmentsTable);
+
+onFormSubmit('apartment-form', async function (values, form) {
+  await addApartment(values.building, values.number, Number(values.area));
   showMessage('Квартиру додано');
   form.reset();
-  refreshBalances();
+  await refreshBalances();
 });
 
 // ---------- Нарахування ----------
 
-function showChargeTypes() {
-  const types = getChargeTypes();
+async function showChargeTypes() {
+  const types = await getChargeTypes();
 
   let options = '';
   const rows = [];
@@ -84,63 +96,62 @@ function showChargeTypes() {
   $('#types-table').innerHTML = makeTable(['Вид внеску', 'Спосіб', 'Ставка'], rows);
 }
 
-onFormSubmit('charge-form', function (values) {
-  const created = generateCharges(Number(values.typeId), values.month);
+onFormSubmit('charge-form', async function (values) {
+  const created = await generateCharges(Number(values.typeId), values.month);
   if (created > 0) {
     showMessage('Створено нарахувань: ' + created);
   } else {
     showMessage('Нових нарахувань немає: за цей місяць вони вже сформовані');
   }
-  refreshBalances();
+  await refreshBalances();
 });
 
 // ---------- Оплати ----------
 
-function showPayments() {
+async function showPayments() {
+  const payments = await getPayments();
   const rows = [];
-  for (const payment of getPayments()) {
+  for (const payment of payments) {
     rows.push([formatDate(payment.date), payment.apartment, esc(payment.note) || '—', money(payment.amount)]);
   }
   $('#payment-table').innerHTML = makeTable(['Дата', 'Квартира', 'Примітка', 'Сума'], rows);
 }
 
-onFormSubmit('payment-form', function (values, form) {
-  addPayment(Number(values.apartmentId), values.date, Number(values.amount), values.note);
+onFormSubmit('payment-form', async function (values, form) {
+  await addPayment(Number(values.apartmentId), values.date, Number(values.amount), values.note);
   showMessage('Оплату зареєстровано, баланс перераховано');
   form.elements.amount.value = '';
   form.elements.note.value = '';
-  showPayments();
-  refreshBalances();
+  await Promise.all([showPayments(), refreshBalances()]);
 });
 
 // ---------- Боржники ----------
 
-function showDebtors() {
-  const debtors = getDebtors();
+async function showDebtors() {
+  cachedDebtors = await getDebtors();
 
   let total = 0;
   const rows = [];
-  for (const debtor of debtors) {
+  for (const debtor of cachedDebtors) {
     total += -debtor.balance; // баланс від'ємний, тому беремо з мінусом
     rows.push([debtor.label, esc(debtor.owner), '<span class="red">' + money(-debtor.balance) + '</span>']);
   }
   $('#debtor-table').innerHTML = makeTable(['Квартира', 'Співвласник', 'Борг'], rows);
 
-  if (debtors.length > 0) {
-    $('#debt-total').textContent = 'Боржників: ' + debtors.length + ' · загальний борг: ' + money(total);
+  if (cachedDebtors.length > 0) {
+    $('#debt-total').textContent = 'Боржників: ' + cachedDebtors.length + ' · загальний борг: ' + money(total);
   } else {
     $('#debt-total').textContent = 'Боржників немає';
   }
 }
 
 $('#csv-button').addEventListener('click', function () {
-  const debtors = getDebtors();
-  if (debtors.length === 0) {
+  if (cachedDebtors.length === 0) {
     showMessage('Немає даних для збереження', true);
     return;
   }
   const rows = [['Квартира', 'Співвласник', 'Борг, грн']];
-  for (const debtor of debtors) {
+  for (const debtor of cachedDebtors) {
     rows.push([debtor.label, debtor.owner, (-debtor.balance).toFixed(2)]);
   }
   downloadCsv('debtors.csv', rows);
@@ -148,8 +159,8 @@ $('#csv-button').addEventListener('click', function () {
 
 // ---------- Заявки ----------
 
-function showRequests() {
-  const requests = getRequests();
+async function showRequests() {
+  const requests = await getRequests();
   let html = '';
 
   for (const request of requests) {
@@ -185,13 +196,13 @@ function showRequests() {
   $('#request-list').innerHTML = html;
 }
 
-function saveRequestClick(requestId) {
+async function saveRequestClick(requestId) {
   try {
     const status = document.getElementById('status-' + requestId).value;
     const comment = document.getElementById('comment-' + requestId).value;
-    updateRequest(requestId, status, comment);
+    await updateRequest(requestId, status, comment);
     showMessage('Заявку оновлено');
-    showRequests();
+    await showRequests();
   } catch (error) {
     showMessage(error.message, true);
   }
@@ -199,21 +210,21 @@ function saveRequestClick(requestId) {
 
 // ---------- Оголошення та опитування ----------
 
-onFormSubmit('news-form', function (values, form) {
-  addAnnouncement(values.title, values.text);
+onFormSubmit('news-form', async function (values, form) {
+  await addAnnouncement(values.title, values.text);
   showMessage('Оголошення опубліковано');
   form.reset();
 });
 
-onFormSubmit('poll-form', function (values, form) {
-  addPoll(values.question, values.options, values.closesAt);
+onFormSubmit('poll-form', async function (values, form) {
+  await addPoll(values.question, values.options, values.closesAt);
   showMessage('Опитування створено');
   form.reset();
-  showPolls();
+  await showPolls();
 });
 
-function showPolls() {
-  const polls = getPolls();
+async function showPolls() {
+  const polls = await getPolls();
   let html = '';
 
   for (const poll of polls) {
