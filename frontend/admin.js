@@ -1,12 +1,15 @@
 // Адмін-панель: користувачі, ролі, журнал дій.
 
-const user = requireLogin(['admin']);
-if (user) {
-  drawMenu(user);
-  initTabs();
-  showUsers();
-  showLog();
-}
+let user = null;
+(async function () {
+  user = await requireLogin(['admin']);
+  if (user) {
+    drawMenu(user);
+    initTabs();
+    showUsers();
+    showLog();
+  }
+})();
 
 // ---------- Користувачі ----------
 

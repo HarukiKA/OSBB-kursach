@@ -1,6 +1,8 @@
 // Головна сторінка: оголошення і тарифи. Входити в систему не потрібно.
 
-drawMenu(getCurrentUser());
+(async function () {
+  drawMenu(await fetchCurrentUser());
+})();
 
 // ---------- Оголошення ----------
 const announcements = getAnnouncements();

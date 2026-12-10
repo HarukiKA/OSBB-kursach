@@ -1,22 +1,25 @@
 // Панель працівника ОСББ.
 
-const user = requireLogin(['staff']);
-if (user) {
-  drawMenu(user);
-  initTabs();
+let user = null;
+(async function () {
+  user = await requireLogin(['staff']);
+  if (user) {
+    drawMenu(user);
+    initTabs();
 
-  // Початкові значення полів: сьогоднішня дата і поточний місяць
-  const todayText = new Date().toISOString().slice(0, 10);
-  $('#payment-date').value = todayText;
-  $('#charge-month').value = todayText.slice(0, 7);
+    // Початкові значення полів: сьогоднішня дата і поточний місяць
+    const todayText = new Date().toISOString().slice(0, 10);
+    $('#payment-date').value = todayText;
+    $('#charge-month').value = todayText.slice(0, 7);
 
-  showApartments();
-  showChargeTypes();
-  showPayments();
-  showDebtors();
-  showRequests();
-  showPolls();
-}
+    showApartments();
+    showChargeTypes();
+    showPayments();
+    showDebtors();
+    showRequests();
+    showPolls();
+  }
+})();
 
 // Усі оновлення таблиць, які залежать від балансу
 function refreshBalances() {
