@@ -31,7 +31,7 @@
       <div class="card">
         <p>Резервне копіювання бази даних виконується на сервері щодня о 02:00. Копії зберігаються 14 днів у каталозі <code>/var/backups/osbb</code> (підрозділ 4.2 пояснювальної записки).</p>
         <p>Відновлення з копії виконується на сервері командою:</p>
-        <pre><code>zcat /var/backups/osbb/osbb_РРРР-ММ-ДД.sql.gz | sudo mysql osbb</code></pre>
+        <pre><code>zcat /var/backups/osbb/osbb_РРРР-ММ-ДД.sql.gz | sudo mysql osbb_db</code></pre>
       </div>
     </section>
   </main>

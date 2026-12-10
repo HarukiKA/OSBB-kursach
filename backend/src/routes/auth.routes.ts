@@ -1,12 +1,11 @@
 import { Router } from 'express';
-import { getCurrentUser, login, logout } from '../controllers/auth.controller';
+import { login, logout, me } from '../controllers/auth.controller';
 import { requireAuth } from '../middleware/auth.middleware';
 
 const router = Router();
 
-router.post('/login', login);
-router.get('/me', requireAuth, getCurrentUser);
-router.post('/logout', requireAuth, logout);
+router.post('/auth/login', login);
+router.get('/auth/me', requireAuth, me);
+router.post('/auth/logout', logout);
 
 export default router;
-

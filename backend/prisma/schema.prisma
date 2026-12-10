@@ -1,4 +1,6 @@
 // Prisma schema for OSBB management system (MySQL)
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client"
@@ -10,6 +12,7 @@ datasource db {
 }
 
 enum UserRole {
+enum Role {
   owner
   staff
   admin
@@ -36,6 +39,14 @@ model User {
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime         @updatedAt @map("updated_at")
 
+  id              Int              @id @default(autoincrement())
+  email           String           @unique
+  passwordHash    String           @map("password_hash")
+  name            String
+  role            Role             @default(owner)
+  active          Boolean          @default(true)
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
   apartments      Apartment[]
   requests        Request[]
   requestComments RequestComment[]
@@ -59,6 +70,17 @@ model Apartment {
   charges  Charge[]
   payments Payment[]
   requests Request[]
+  id        Int       @id @default(autoincrement())
+  building  String
+  number    String
+  area      Decimal   @db.Decimal(10, 2)
+  ownerId   Int?      @map("owner_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  owner     User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  charges   Charge[]
+  payments  Payment[]
+  requests  Request[]
 
   @@unique([building, number])
   @@index([ownerId])
@@ -72,6 +94,13 @@ model ChargeType {
   rate   Decimal      @db.Decimal(10, 2)
 
   charges Charge[]
+  id        Int          @id @default(autoincrement())
+  name      String       @unique
+  method    ChargeMethod
+  rate      Decimal      @db.Decimal(10, 2)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  charges   Charge[]
 
   @@map("charge_types")
 }
@@ -88,19 +117,29 @@ model Charge {
   type      ChargeType @relation(fields: [typeId], references: [id], onDelete: Restrict)
 
   @@unique([apartmentId, typeId, month])
+  id           Int        @id @default(autoincrement())
+  apartmentId  Int        @map("apartment_id")
+  chargeTypeId Int        @map("charge_type_id")
+  month        DateTime   @db.Date
+  amount       Decimal    @db.Decimal(10, 2)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  apartment    Apartment  @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  chargeType   ChargeType @relation(fields: [chargeTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([apartmentId, chargeTypeId, month])
+  @@index([chargeTypeId])
   @@index([month])
   @@map("charges")
 }
 
 model Payment {
-  id          Int      @id @default(autoincrement())
-  apartmentId Int      @map("apartment_id")
-  date        DateTime @db.Date
-  amount      Decimal  @db.Decimal(12, 2)
-  note        String   @default("") @db.VarChar(500)
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  apartment Apartment @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  id          Int       @id @default(autoincrement())
+  apartmentId Int       @map("apartment_id")
+  date        DateTime  @db.Date
+  amount      Decimal   @db.Decimal(10, 2)
+  note        String    @default("")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  apartment   Apartment @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
 
   @@index([apartmentId])
   @@index([date])
@@ -108,18 +147,17 @@ model Payment {
 }
 
 model Request {
-  id          Int           @id @default(autoincrement())
-  userId      Int           @map("user_id")
-  apartmentId Int           @map("apartment_id")
-  title       String        @db.VarChar(255)
-  description String        @default("") @db.Text
-  status      RequestStatus @default(new)
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
-
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  apartment Apartment        @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
-  comments  RequestComment[]
+  id          Int              @id @default(autoincrement())
+  userId      Int              @map("user_id")
+  apartmentId Int              @map("apartment_id")
+  title       String
+  description String           @db.Text
+  status      RequestStatus    @default(new)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apartment   Apartment        @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+  comments    RequestComment[]
 
   @@index([userId])
   @@index([apartmentId])
@@ -133,78 +171,75 @@ model RequestComment {
   authorId  Int      @map("author_id")
   text      String   @db.Text
   createdAt DateTime @default(now()) @map("created_at")
-
-  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  request   Request  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([requestId])
+  @@index([authorId])
   @@map("request_comments")
 }
 
 model Announcement {
-  id        Int      @id @default(autoincrement())
-  title     String   @db.VarChar(255)
-  text      String   @db.Text
-  date      DateTime @db.Date
-  authorId  Int?     @map("author_id")
-  createdAt DateTime @default(now()) @map("created_at")
+  id          Int      @id @default(autoincrement())
+  title       String
+  text        String   @db.Text
+  authorId    Int?     @map("author_id")
+  publishedAt DateTime @default(now()) @map("published_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  author      User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
-  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
-
-  @@index([date])
+  @@index([publishedAt])
   @@map("announcements")
 }
 
 model Poll {
-  id        Int      @id @default(autoincrement())
-  question  String   @db.VarChar(500)
-  closesAt  DateTime @map("closes_at") @db.Date
-  authorId  Int?     @map("author_id")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  author  User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  options PollOption[]
-  votes   PollVote[]
+  id        Int          @id @default(autoincrement())
+  question  String
+  closesAt  DateTime     @map("closes_at") @db.Date
+  authorId  Int?         @map("author_id")
+  createdAt DateTime     @default(now()) @map("created_at")
+  author    User?        @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  options   PollOption[]
+  votes     PollVote[]
 
   @@map("polls")
 }
 
 model PollOption {
-  id     Int    @id @default(autoincrement())
-  pollId Int    @map("poll_id")
-  text   String @db.VarChar(255)
-
-  poll  Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
-  votes PollVote[]
+  id     Int        @id @default(autoincrement())
+  pollId Int        @map("poll_id")
+  text   String
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes  PollVote[]
 
   @@index([pollId])
   @@map("poll_options")
 }
 
 model PollVote {
-  id        Int      @id @default(autoincrement())
-  pollId    Int      @map("poll_id")
-  optionId  Int      @map("option_id")
-  userId    Int      @map("user_id")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
-  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
-  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        Int        @id @default(autoincrement())
+  pollId    Int        @map("poll_id")
+  optionId  Int        @map("option_id")
+  userId    Int        @map("user_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([pollId, userId])
   @@index([optionId])
+  @@index([userId])
   @@map("poll_votes")
 }
 
 model AuditLog {
   id        Int      @id @default(autoincrement())
   userId    Int?     @map("user_id")
-  action    String   @db.VarChar(255)
+  userName  String   @map("user_name")
+  action    String
   details   String   @default("") @db.Text
   createdAt DateTime @default(now()) @map("created_at")
-
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([createdAt])

@@ -8,18 +8,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   res.status(200).json(result);
 };
 
-export const getCurrentUser = (req: Request, res: Response): void => {
-  if (!req.user) {
-    throw unauthorized();
-  }
+export const me = (req: AuthenticatedRequest, res: Response): void => {
   res.status(200).json({ user: req.user });
 };
 
-export const logout = async (req: Request, res: Response): Promise<void> => {
-  if (!req.user) {
-    throw unauthorized();
-  }
-  await logoutUser(req.user);
-  res.status(200).json({ status: 'ok' });
+export const logout = (_req: Request, res: Response): void => {
+  res.status(200).json({ message: 'Вихід виконано' });
 };
-

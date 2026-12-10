@@ -1,63 +1,88 @@
-import { RowDataPacket } from 'mysql2/promise';
-import { pool } from '../config/database';
-import { AuthUser, UserRole } from '../types';
-import { unauthorized } from '../utils/errors';
-import { signToken } from '../utils/jwt';
-import { verifyPassword } from '../utils/password';
-import { requireString } from '../utils/validation';
-import { recordAuditLog } from './audit.service';
+import bcrypt from 'bcryptjs';
+import jwt, { SignOptions } from 'jsonwebtoken';
+import { config } from '../config';
+import { prisma } from '../config/prisma';
+import { Role } from '../generated/prisma/enums';
+import { AppError } from '../middleware/error.middleware';
 
-interface UserAuthRow extends RowDataPacket {
+export interface PublicUser {
   id: number;
   email: string;
-  password_hash: string;
   name: string;
-  role: UserRole;
-  active: number | boolean;
+  role: Role;
+  active: boolean;
 }
 
-export interface LoginResult {
-  token: string;
-  user: AuthUser;
+export interface TokenPayload {
+  sub: number;
+  role: Role;
 }
+
+const createHttpError = (message: string, statusCode: number): AppError => {
+  const err: AppError = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+};
+
+const toPublicUser = (user: {
+  id: number;
+  email: string;
+  name: string;
+  role: Role;
+  active: boolean;
+}): PublicUser => ({
+  id: user.id,
+  email: user.email,
+  name: user.name,
+  role: user.role,
+  active: user.active,
+});
 
 export const loginUser = async (
-  rawEmail: unknown,
-  rawPassword: unknown,
-): Promise<LoginResult> => {
-  const email = requireString(rawEmail, 'Вкажіть email').toLowerCase();
-  const password = requireString(rawPassword, 'Вкажіть пароль');
-
-  const [rows] = await pool.execute<UserAuthRow[]>(
-    'SELECT id, email, password_hash, name, role, active FROM users WHERE email = ? LIMIT 1',
-    [email],
-  );
-
-  const row = rows[0];
-  if (!row || !Boolean(row.active) || !verifyPassword(password, row.password_hash)) {
-    throw unauthorized('Невірний email або пароль');
+  email: unknown,
+  password: unknown,
+): Promise<{ token: string; user: PublicUser }> => {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
+    throw createHttpError('Вкажіть email та пароль', 400);
   }
 
-  const user: AuthUser = {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    role: row.role,
-    active: Boolean(row.active),
-  };
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
-  const token = signToken({
-    sub: user.id,
-    email: user.email,
-    role: user.role,
-  });
+  if (!user || !user.active) {
+    throw createHttpError('Невірний email або пароль', 401);
+  }
 
-  await recordAuditLog(user.id, 'Вхід у систему', '');
+  const valid = await bcrypt.compare(password, user.passwordHash);
+  if (!valid) {
+    throw createHttpError('Невірний email або пароль', 401);
+  }
 
-  return { token, user };
+  const token = jwt.sign(
+    { sub: user.id, role: user.role },
+    config.jwt.secret,
+    { expiresIn: config.jwt.expiresIn } as SignOptions,
+  );
+
+  return { token, user: toPublicUser(user) };
 };
 
-export const logoutUser = async (user: AuthUser): Promise<void> => {
-  await recordAuditLog(user.id, 'Вихід із системи', '');
+export const verifyAuthToken = (token: string): TokenPayload => {
+  try {
+    const decoded = jwt.verify(token, config.jwt.secret) as unknown as TokenPayload;
+    if (!decoded || typeof decoded.sub !== 'number') {
+      throw createHttpError('Недійсний токен авторизації', 401);
+    }
+    return decoded;
+  } catch {
+    throw createHttpError('Недійсний або прострочений токен авторизації', 401);
+  }
 };
 
+export const getActiveUserById = async (id: number): Promise<PublicUser | null> => {
+  const user = await prisma.user.findUnique({ where: { id } });
+  if (!user || !user.active) {
+    return null;
+  }
+  return toPublicUser(user);
+};

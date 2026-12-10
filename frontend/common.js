@@ -107,15 +107,15 @@ function drawMenu(user) {
   $('#topbar').innerHTML = html;
 }
 
-function logoutClick() {
-  logout();
+async function logoutClick() {
+  await logout();
   location.href = 'index.html';
 }
 
 // Перевіряє, що користувач увійшов і має потрібну роль.
 // Якщо ні — відправляє на сторінку входу й повертає null.
-function requireLogin(roles) {
-  const user = getCurrentUser();
+async function requireLogin(roles) {
+  const user = await fetchCurrentUser();
   if (!user || !roles.includes(user.role)) {
     location.href = 'login.html';
     return null;
@@ -148,14 +148,14 @@ function initTabs() {
 // Якщо callback викине помилку — вона з'явиться у повідомленні.
 function onFormSubmit(formId, callback) {
   const form = document.getElementById(formId);
-  form.addEventListener('submit', function (event) {
+  form.addEventListener('submit', async function (event) {
     event.preventDefault(); // не перезавантажувати сторінку
     const values = {};
     for (const field of form.elements) {
       if (field.name) values[field.name] = field.value;
     }
     try {
-      callback(values, form);
+      await callback(values, form);
     } catch (error) {
       showMessage(error.message, true);
     }
