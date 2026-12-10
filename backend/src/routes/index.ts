@@ -4,7 +4,10 @@ import authRoutes from './auth.routes';
 import communityRoutes from './community.routes';
 import financeRoutes from './finance.routes';
 import healthRoutes from './health.routes';
-import requestRoutes from './request.routes';
+import paymentsRoutes from './payments.routes';
+import pollsRoutes from './polls.routes';
+import requestsRoutes from './requests.routes';
+import tariffsRoutes from './tariffs.routes';
 
 const router = Router();
 
