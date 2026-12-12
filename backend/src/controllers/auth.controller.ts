@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import { loginUser, logoutUser } from '../services/auth.service';
-import { unauthorized } from '../utils/errors';
+import { AuthenticatedRequest } from '../middleware/auth.middleware';
+import { loginUser } from '../services/auth.service';
 
 export const login = async (req: Request, res: Response): Promise<void> => {
   const { email, password } = req.body ?? {};
