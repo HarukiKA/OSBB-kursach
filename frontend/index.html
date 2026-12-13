@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Головна — ОСББ «Затишок»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,27 +15,67 @@
 
   <main>
     <section class="hero">
-      <h1>ОСББ «Затишок»</h1>
-      <p>Облік внесків, заявки та оголошення вашого будинку в одному місці.</p>
-      <a class="button gray" href="login.html">Увійти до особистого кабінету</a>
+      <div>
+        <h1>Платежі, заявки й оголошення вашого будинку</h1>
+        <p>Дивіться баланс, надсилайте заявки та голосуйте в опитуваннях — без черг і паперових журналів.</p>
+        <div class="hero-actions">
+          <a class="button accent" href="login.html">Увійти до кабінету</a>
+          <a class="button ghost" href="#news">Читати оголошення</a>
+        </div>
+      </div>
+      <!-- Прикраса: будинок, у якому світяться вікна -->
+      <div class="facade" aria-hidden="true">
+        <i></i>
+        <i class="lit" style="--d:0"></i>
+        <i></i>
+        <i class="lit" style="--d:1"></i>
+        <i class="lit" style="--d:2"></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:3"></i>
+        <i></i>
+        <i class="lit" style="--d:4"></i>
+        <i></i>
+        <i class="lit" style="--d:5"></i>
+        <i class="lit" style="--d:0"></i>
+        <i></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:1"></i>
+        <i></i>
+        <i class="lit" style="--d:2"></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:3"></i>
+        <i></i>
+        <i class="lit" style="--d:4"></i>
+        <i class="lit" style="--d:5"></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:0"></i>
+        <i></i>
+        <i></i>
+      </div>
     </section>
 
-    <h2>Оголошення</h2>
+    <h2 id="news">Оголошення</h2>
     <ul class="list" id="announcements"></ul>
 
     <h2>Діючі тарифи</h2>
     <div id="tariffs"></div>
 
-    <h2>Контакти</h2>
+    <h2>Контакти правління</h2>
     <div class="card">
-      <p><strong>Адреса:</strong> вул. Соборна, 15</p>
-      <p><strong>Телефон правління:</strong> +380 (67) 123-45-67</p>
-      <p><strong>Години прийому:</strong> Вт, Чт з 16:00 до 19:00</p>
+      <p><strong>Адреса:</strong> [вулиця, будинок]</p>
+      <p><strong>Телефон:</strong> [номер]</p>
+      <p><strong>Години прийому:</strong> [дні та години]</p>
     </div>
   </main>
 
-  <!-- Порядок важливий: спочатку server.js, потім common.js, потім скрипт сторінки -->
-  <script src="server.js"></script>
+  <footer class="footer"><span>ОСББ «Затишок»</span><span>Портал співвласників</span></footer>
+
+  <!-- Порядок важливий: спочатку api.js, потім common.js, потім скрипт сторінки -->
+  <script src="api.js"></script>
   <script src="common.js"></script>
   <script src="index.js"></script>
 </body>

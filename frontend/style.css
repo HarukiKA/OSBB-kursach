@@ -1,176 +1,336 @@
-/* ============================================
+/* ============================================================
    Стилі сайту ОСББ.
-   Кольори винесені в змінні, щоб їх було легко змінити.
-   ============================================ */
+   Ідея дизайну: будинок із освітленими вікнами.
+   Колір «світла у вікні» (--window) використовується рідко —
+   лише для головних дій, щоб він одразу кидався в око.
+   ============================================================ */
 :root {
-  --bg: #f4f7fa;       /* фон сторінки */
+  --pine: #17483a;        /* головний колір: меню, кнопки */
+  --pine-dark: #0f3328;   /* темніший відтінок для наведення */
+  --window: #f6c344;      /* «світло у вікні» — акцент */
+  --paper: #f2f5f3;       /* фон сторінки */
   --white: #ffffff;
-  --text: #1d2733;
-  --gray: #5d6b7a;
-  --line: #dde3ea;     /* кольори рамок */
-  --blue: #1769aa;
-  --dark-blue: #0f4f82;
-  --green: #1b7f4b;
-  --red: #c0392b;
+  --ink: #17221e;         /* основний текст */
+  --muted: #5b6b64;       /* другорядний текст */
+  --line: #dbe3df;        /* рамки й лінії */
+  --soft: #e7efeb;        /* світла заливка (заголовки таблиць, кнопки) */
+  --red: #b3372a;
+  --green: #1d7a4d;
+  --radius: 14px;         /* картки */
+  --radius-small: 10px;   /* кнопки й поля */
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: "Onest", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   font-size: 16px;
-  line-height: 1.5;
-  background: var(--bg);
-  color: var(--text);
+  line-height: 1.55;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
+
+a { color: var(--pine); }
 
 /* ---------- Верхнє меню ---------- */
 .topbar {
-  background: var(--blue);
+  background: var(--pine-dark);
   color: white;
-  padding: 12px 20px;
+  padding: 12px 24px;
   display: flex;
-  flex-wrap: wrap;        /* на вузькому екрані елементи переходять на новий рядок */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
+  gap: 10px 28px;
 }
-.brand { color: white; font-weight: bold; font-size: 18px; text-decoration: none; }
-.topbar nav { flex: 1; }
-.topbar nav a { color: #e6f1fa; margin-right: 16px; text-decoration: none; }
-.topbar nav a:hover { text-decoration: underline; }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  font-weight: 700;
+  font-size: 18px;
+  text-decoration: none;
+}
+/* Логотип: чотири вікна, одне світиться */
+.brand::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--window), var(--window)) 4px 4px / 7px 7px no-repeat,
+    linear-gradient(#3f7a68, #3f7a68) 13px 4px / 7px 7px no-repeat,
+    linear-gradient(#3f7a68, #3f7a68) 4px 13px / 7px 7px no-repeat,
+    linear-gradient(#3f7a68, #3f7a68) 13px 13px / 7px 7px no-repeat,
+    var(--pine);
+}
+.topbar nav { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.topbar nav a { color: #cfe3da; text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.topbar nav a:hover { color: white; border-bottom-color: var(--window); }
+.topbar .user { font-size: 14px; color: #cfe3da; }
 
 /* ---------- Основний вміст ---------- */
-main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
-h1 { font-size: 26px; }
-h2 { font-size: 20px; margin-top: 28px; }
+main { width: 100%; max-width: 1100px; margin: 0 auto; padding: 28px 20px 56px; flex: 1; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 16px; letter-spacing: -0.01em; }
+h2 { font-size: 21px; line-height: 1.3; margin: 36px 0 14px; letter-spacing: -0.005em; }
 
-/* ---------- Картка (біла рамка з тінню) ---------- */
+.muted { color: var(--muted); font-size: 14px; }
+.red { color: var(--red); }
+.green { color: var(--green); }
+
+/* ---------- Картки ---------- */
 .card {
   background: var(--white);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: var(--radius);
+  padding: 18px;
 }
-
-/* Сітка карток: колонки створюються автоматично залежно від ширини екрана */
 .cards {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  margin-bottom: 24px;
 }
 
-.big-number { font-size: 28px; font-weight: bold; }
-.red { color: var(--red); }
-.green { color: var(--green); }
-.muted { color: var(--gray); font-size: 14px; }
+/* Картка з числом (баланс, статистика): кольорова смужка зліва */
+.card.stat { position: relative; overflow: hidden; padding-left: 24px; }
+.card.stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--pine); }
+.card.stat.debt::before { background: var(--red); }
+.card.stat.plus::before { background: var(--green); }
+.big-number {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
 
-/* ---------- Головний банер ---------- */
+/* ---------- Головний екран ---------- */
 .hero {
-  background: var(--blue);
+  background: var(--pine);
   color: white;
-  border-radius: 10px;
-  padding: 28px 20px;
-  margin-bottom: 20px;
+  border-radius: 20px;
+  padding: 44px 40px;
+  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: 1.7fr 0.8fr;
+  gap: 40px;
+  align-items: center;
+  overflow: hidden;
 }
-.hero h1 { margin-top: 0; }
+.hero h1 { font-size: 38px; line-height: 1.15; margin-bottom: 14px; }
+.hero p { margin: 0 0 24px; color: #d6e8df; font-size: 18px; max-width: 34em; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Фасад будинку: сітка вікон, частина з яких світиться */
+.facade {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding: 16px 16px 0;
+  background: var(--pine-dark);
+  border-radius: 12px 12px 0 0;
+  align-self: end;
+  margin-bottom: -40px;     /* будинок «стоїть» на нижньому краї банера */
+  padding-bottom: 40px;
+}
+.facade i {
+  display: block;
+  aspect-ratio: 1 / 1.15;
+  border-radius: 4px 4px 2px 2px;
+  background: #24604d;
+}
+.facade i.lit {
+  background: var(--window);
+  animation: light-up 0.7s ease-out both;
+  animation-delay: calc(var(--d) * 0.18s + 0.3s);
+}
+@keyframes light-up {
+  from { background: #24604d; }
+  to   { background: var(--window); }
+}
 
 /* ---------- Вкладки ---------- */
-.tabs { border-bottom: 2px solid var(--line); margin-bottom: 16px; }
+.tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;           /* на телефоні вкладки прокручуються вбік */
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
 .tab-button {
+  flex: none;
   border: none;
   background: none;
-  padding: 10px 14px;
-  font-size: 16px;
-  color: var(--gray);
+  padding: 11px 16px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--muted);
   cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
 }
-.tab-button.active { color: var(--blue); font-weight: bold; border-bottom: 3px solid var(--blue); }
+.tab-button:hover { color: var(--ink); }
+.tab-button.active { color: var(--pine); font-weight: 700; border-bottom-color: var(--pine); }
 
 /* ---------- Кнопки ---------- */
 .button {
   display: inline-block;
   border: none;
-  border-radius: 8px;
-  background: var(--blue);
+  border-radius: var(--radius-small);
+  background: var(--pine);
   color: white;
-  padding: 9px 16px;
-  font-size: 16px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
+  transition: background 0.15s;
 }
-.button:hover { background: var(--dark-blue); }
-.button.gray { background: #e8eef4; color: var(--text); }
-.button.small { padding: 5px 10px; font-size: 14px; }
+.button:hover { background: var(--pine-dark); }
+.button:disabled { opacity: 0.55; cursor: default; }
+.button.gray { background: var(--soft); color: var(--ink); }
+.button.gray:hover { background: #d5e3dc; }
+.button.small { padding: 6px 12px; font-size: 14px; }
+.button.accent { background: var(--window); color: #2a2100; }   /* головна дія */
+.button.accent:hover { background: #ffd35f; }
+.button.ghost { background: transparent; color: white; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45); }
+.button.ghost:hover { background: rgba(255, 255, 255, 0.12); }
 
 /* ---------- Форми ---------- */
 .form-grid {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   align-items: end;
 }
-label { display: block; font-size: 14px; color: var(--gray); }
+label { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
 input, select, textarea {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 9px 10px;
-  font-size: 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  margin-top: 5px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #c3d0ca;
+  border-radius: var(--radius-small);
 }
 input[type=checkbox] { display: inline; width: auto; }
-.full-width { grid-column: 1 / -1; }   /* елемент на всю ширину форми */
+.full-width { grid-column: 1 / -1; }
+
+/* Видима рамка при навігації з клавіатури */
+:focus-visible { outline: 3px solid var(--window); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: var(--pine); }
 
 /* ---------- Таблиці ---------- */
-table.responsive { width: 100%; border-collapse: collapse; background: var(--white); }
+table.responsive {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
 table.responsive th, table.responsive td {
-  padding: 10px 12px;
+  padding: 12px 14px;
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
-table.responsive th { background: #eef3f8; font-size: 14px; color: var(--gray); }
+table.responsive th { background: var(--soft); font-size: 13px; font-weight: 600; color: var(--muted); }
+table.responsive tbody tr:last-child td { border-bottom: none; }
+table.responsive tbody tr:hover td { background: #f8faf9; }
 
-/* ---------- Мітки статусу заявки ---------- */
-.badge { padding: 2px 10px; border-radius: 12px; font-size: 13px; background: #e8eef4; }
-.badge.new { background: #fdeccd; }
-.badge.in_progress { background: #d6e9f8; }
-.badge.done { background: #d5efe0; }
+/* ---------- Статуси заявок ---------- */
+.badge { display: inline-block; padding: 2px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--soft); color: var(--muted); }
+.badge.new { background: #fdeeb9; color: #6b4e00; }
+.badge.in_progress { background: #d4e6f5; color: #17476f; }
+.badge.done { background: #d2ecdd; color: #175c39; }
 
-/* ---------- Списки, опитування, коментарі ---------- */
+/* ---------- Списки, коментарі, опитування ---------- */
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { margin-bottom: 12px; }
-.comment { border-left: 3px solid var(--line); padding-left: 10px; margin: 6px 0; font-size: 14px; }
-.poll-line { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; }
-.bar { flex: 1; min-width: 80px; height: 10px; background: #e8eef4; border-radius: 6px; overflow: hidden; }
-.bar div { height: 100%; background: var(--blue); }
-.hint { background: #fff8e1; border: 1px solid #f0d98a; border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; }
-.toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+.list li.card > p { margin: 8px 0 0; }
+.comment { border-left: 3px solid var(--window); background: #fbf8ec; padding: 6px 12px; margin: 8px 0; font-size: 14px; border-radius: 0 8px 8px 0; }
+.poll-line { display: flex; align-items: center; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
+.poll-line > span:first-child { min-width: 130px; }
+.bar { flex: 1; min-width: 90px; height: 10px; background: var(--soft); border-radius: 6px; overflow: hidden; }
+.bar div { height: 100%; background: var(--pine); border-radius: 6px; }
+.hint { background: #fff6d6; border: 1px solid #ecd68a; border-radius: var(--radius-small); padding: 10px 14px; font-size: 14px; margin-bottom: 16px; }
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
+.toolbar > label, .toolbar > input, .toolbar > select { flex: 1; min-width: 180px; }
+
+/* ---------- Сторінка входу ---------- */
+.auth { max-width: 440px; }
+.auth h1 { margin-bottom: 6px; }
+.auth .lead { color: var(--muted); margin: 0 0 20px; }
+.auth form.card { padding: 24px; }
 
 /* ---------- Повідомлення внизу екрана ---------- */
 .message {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  padding: 12px 16px;
-  border-radius: 8px;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border-radius: var(--radius-small);
   color: white;
+  font-weight: 500;
   background: var(--green);
+  box-shadow: 0 6px 20px rgba(15, 51, 40, 0.25);
 }
 .message.error { background: var(--red); }
 
-/* ---------- Телефон: таблиця стає списком карток ---------- */
+/* ---------- Підвал ---------- */
+.footer {
+  background: var(--pine-dark);
+  color: #a9c4b9;
+  padding: 20px 24px;
+  font-size: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+}
+
+/* ---------- Телефон ---------- */
+@media (max-width: 760px) {
+  main { padding: 20px 16px 40px; }
+  h1 { font-size: 26px; }
+  .hero { grid-template-columns: 1fr; padding: 28px 22px 0; }
+  .hero h1 { font-size: 28px; }
+  .hero p { font-size: 16px; }
+  .facade { margin: 8px -22px 0; padding: 16px 22px 0; border-radius: 0; max-height: 170px; overflow: hidden; }
+}
 @media (max-width: 640px) {
+  .topbar { padding: 12px 16px; }
+  /* шапка: назва, під нею меню, далі ім'я користувача і кнопка «Вийти» */
+  .brand { flex: 1 0 100%; }
+  .topbar nav { flex: 1 0 100%; order: 2; }
+  .topbar > span { order: 3; flex: 1; font-size: 14px; }
+  .topbar > button, .topbar > a.button { order: 4; }
+  /* таблиця стає списком карток; підпис стовпця беремо з атрибута data-label */
   table.responsive thead { display: none; }
   table.responsive, table.responsive tbody, table.responsive tr, table.responsive td { display: block; width: 100%; }
-  table.responsive tr { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+  table.responsive { border: none; background: none; }
+  table.responsive tr { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
   table.responsive td { display: flex; justify-content: space-between; gap: 12px; text-align: right; }
-  /* підпис стовпця беремо з атрибута data-label */
-  table.responsive td::before { content: attr(data-label); color: var(--gray); text-align: left; }
+  table.responsive td::before { content: attr(data-label); color: var(--muted); text-align: left; }
+}
+
+/* ---------- Користувачі, яким заважає рух ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .facade i.lit { animation: none; }
+  .button { transition: none; }
 }
 
 /* ---------- Друк квитанції: ховаємо все зайве ---------- */
 @media print {
-  .topbar, .tabs, .no-print { display: none; }
+  .topbar, .tabs, .no-print, .footer { display: none; }
+  body { background: white; }
 }

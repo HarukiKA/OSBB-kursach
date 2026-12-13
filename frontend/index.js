@@ -1,15 +1,11 @@
 // Головна сторінка: оголошення і тарифи. Входити в систему не потрібно.
 
-(async function () {
-  drawMenu(await fetchCurrentUser());
+async function start() {
+  drawMenu(await getCurrentUser());
 
   try {
-    const [announcements, chargeTypes] = await Promise.all([
-      getAnnouncements(),
-      getChargeTypes(),
-    ]);
-
     // ---------- Оголошення ----------
+    const announcements = await getAnnouncements();
     let html = '';
     for (const item of announcements) {
       html += '<li class="card">';
@@ -25,7 +21,7 @@
 
     // ---------- Тарифи ----------
     const rows = [];
-    for (const type of chargeTypes) {
+    for (const type of await getChargeTypes()) {
       let method = 'фіксований за квартиру';
       if (type.method === 'per_m2') method = 'за 1 м² площі';
       rows.push([esc(type.name), method, money(type.rate)]);
@@ -34,4 +30,6 @@
   } catch (error) {
     showMessage(error.message, true);
   }
-})();
+}
+
+start();

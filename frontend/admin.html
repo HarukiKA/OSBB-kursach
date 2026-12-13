@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Адмін-панель — ОСББ «Затишок»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,12 +34,14 @@
       <div class="card">
         <p>Резервне копіювання бази даних виконується на сервері щодня о 02:00. Копії зберігаються 14 днів у каталозі <code>/var/backups/osbb</code> (підрозділ 4.2 пояснювальної записки).</p>
         <p>Відновлення з копії виконується на сервері командою:</p>
-        <pre><code>zcat /var/backups/osbb/osbb_РРРР-ММ-ДД.sql.gz | sudo mysql osbb_db</code></pre>
+        <pre><code>zcat /var/backups/osbb/osbb_РРРР-ММ-ДД.sql.gz | sudo mysql osbb</code></pre>
       </div>
     </section>
   </main>
 
-  <script src="server.js"></script>
+  <footer class="footer"><span>ОСББ «Затишок»</span><span>Портал співвласників</span></footer>
+
+  <script src="api.js"></script>
   <script src="common.js"></script>
   <script src="admin.js"></script>
 </body>

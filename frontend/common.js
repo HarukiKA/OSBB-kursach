@@ -108,14 +108,14 @@ function drawMenu(user) {
 }
 
 async function logoutClick() {
-  await logout();
+  await logout(); // повідомляємо сервер і очищаємо токен
   location.href = 'index.html';
 }
 
 // Перевіряє, що користувач увійшов і має потрібну роль.
 // Якщо ні — відправляє на сторінку входу й повертає null.
 async function requireLogin(roles) {
-  const user = await fetchCurrentUser();
+  const user = await getCurrentUser(); // сервер перевіряє токен
   if (!user || !roles.includes(user.role)) {
     location.href = 'login.html';
     return null;
@@ -145,6 +145,7 @@ function initTabs() {
 
 // Обробка відправки форми.
 // Збирає значення полів в об'єкт { імʼя_поля: значення } і передає у функцію callback.
+// callback може бути async: ми чекаємо на її завершення (await).
 // Якщо callback викине помилку — вона з'явиться у повідомленні.
 function onFormSubmit(formId, callback) {
   const form = document.getElementById(formId);
@@ -154,11 +155,16 @@ function onFormSubmit(formId, callback) {
     for (const field of form.elements) {
       if (field.name) values[field.name] = field.value;
     }
+
+    // Поки сервер відповідає, кнопка вимкнена — щоб не надіслати форму двічі
+    const button = form.querySelector('button[type=submit]');
+    if (button) button.disabled = true;
     try {
       await callback(values, form);
     } catch (error) {
       showMessage(error.message, true);
     }
+    if (button) button.disabled = false;
   });
 }
 

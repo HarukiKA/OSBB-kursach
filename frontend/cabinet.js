@@ -2,39 +2,40 @@
 
 // Нарахування співвласника. Зберігаємо тут, щоб потім сформувати квитанцію.
 let myCharges = [];
-
-// Якщо користувач не увійшов або це не співвласник — requireLogin відправить його на вхід
 let user = null;
-(async function () {
-  user = await requireLogin(['owner']);
-  if (user) {
-    drawMenu(user);
-    initTabs();
-    $('#hello').textContent = 'Вітаємо, ' + user.name;
 
-    try {
-      await Promise.all([
-        showOverview(),
-        showCharges(),
-        showRequests(),
-        showPolls(),
-        showNews(),
-      ]);
-    } catch (error) {
-      showMessage(error.message, true);
-    }
+async function start() {
+  // Якщо користувач не увійшов або це не співвласник — requireLogin відправить його на вхід
+  user = await requireLogin(['owner']);
+  if (!user) return;
+
+  drawMenu(user);
+  initTabs();
+  $('#hello').textContent = 'Вітаємо, ' + user.name;
+
+  try {
+    await showOverview();
+    await showCharges();
+    await showRequests();
+    await showPolls();
+    await showNews();
+  } catch (error) {
+    showMessage(error.message, true);
   }
-})();
+}
+
+start();
 
 // ---------- Огляд: баланс по кожній квартирі ----------
 
 function balanceCard(title, balance) {
   let note = 'Заборгованості немає';
   let color = '';
-  if (balance < 0) { note = 'Заборгованість'; color = 'red'; }
-  if (balance > 0) { note = 'Переплата'; color = 'green'; }
+  let cardClass = ''; // колір верхньої смужки картки
+  if (balance < 0) { note = 'Заборгованість'; color = 'red'; cardClass = ' debt'; }
+  if (balance > 0) { note = 'Переплата'; color = 'green'; cardClass = ' plus'; }
 
-  return '<div class="card">' +
+  return '<div class="card stat' + cardClass + '">' +
     '<div class="muted">' + title + '</div>' +
     '<div class="big-number ' + color + '">' + money(Math.abs(balance)) + '</div>' +
     '<div class="muted">' + note + '</div>' +
@@ -49,8 +50,8 @@ async function showOverview() {
   let options = '';
   for (const apartment of apartments) {
     total += apartment.balance;
-    cards += balanceCard(apartment.label + ' (' + apartment.area + ' м²)', apartment.balance);
-    options += '<option value="' + apartment.id + '">' + apartment.label + '</option>';
+    cards += balanceCard(esc(apartment.label) + ' (' + apartment.area + ' м²)', apartment.balance);
+    options += '<option value="' + apartment.id + '">' + esc(apartment.label) + '</option>';
   }
   $('#balance-cards').innerHTML = balanceCard('Загальний баланс', total) + cards;
   $('#request-apartment').innerHTML = options; // список квартир у формі заявки
@@ -59,20 +60,20 @@ async function showOverview() {
 // ---------- Нарахування, оплати, квитанція ----------
 
 async function showCharges() {
-  const [charges, myPayments] = await Promise.all([getMyCharges(), getMyPayments()]);
-  myCharges = charges;
+  myCharges = await getMyCharges();
+  const myPayments = await getMyPayments();
 
   const chargeRows = [];
   const months = []; // місяці для списку у квитанції
   for (const charge of myCharges) {
-    chargeRows.push([formatMonth(charge.month), charge.apartment, esc(charge.type), money(charge.amount)]);
+    chargeRows.push([formatMonth(charge.month), esc(charge.apartment), esc(charge.type), money(charge.amount)]);
     if (!months.includes(charge.month)) months.push(charge.month);
   }
   $('#charges-table').innerHTML = makeTable(['Місяць', 'Квартира', 'Вид внеску', 'Сума'], chargeRows);
 
   const paymentRows = [];
   for (const payment of myPayments) {
-    paymentRows.push([formatDate(payment.date), payment.apartment, esc(payment.note) || '—', money(payment.amount)]);
+    paymentRows.push([formatDate(payment.date), esc(payment.apartment), esc(payment.note) || '—', money(payment.amount)]);
   }
   $('#payments-table').innerHTML = makeTable(['Дата', 'Квартира', 'Примітка', 'Сума'], paymentRows);
 
@@ -97,7 +98,7 @@ $('#receipt-button').addEventListener('click', function () {
   const rows = [];
   for (const line of lines) {
     total += line.amount;
-    rows.push([line.apartment, esc(line.type), money(line.amount)]);
+    rows.push([esc(line.apartment), esc(line.type), money(line.amount)]);
   }
 
   const box = $('#receipt');
@@ -118,7 +119,7 @@ async function showRequests() {
   for (const request of requests) {
     html += '<li class="card">';
     html += '<strong>' + esc(request.title) + '</strong> ' + statusHtml(request.status);
-    html += '<div class="muted">' + request.apartment + ' · ' + formatDate(request.date) + '</div>';
+    html += '<div class="muted">' + esc(request.apartment) + ' · ' + formatDate(request.date) + '</div>';
     if (request.description) {
       html += '<p>' + esc(request.description) + '</p>';
     }
@@ -169,7 +170,7 @@ async function showPolls() {
           '</div>';
       } else {
         html += '<div class="poll-line"><button class="button gray small" ' +
-          'onclick="voteClick(' + poll.id + ', ' + option.id + ')">' + esc(option.text) + '</button></div>';
+          'onclick="voteClick(' + poll.id + ', ' + option.id + ', this)">' + esc(option.text) + '</button></div>';
       }
     }
     html += '</li>';
@@ -180,13 +181,15 @@ async function showPolls() {
   $('#poll-list').innerHTML = html;
 }
 
-async function voteClick(pollId, optionId) {
+async function voteClick(pollId, optionId, button) {
+  button.disabled = true; // щоб не проголосувати двічі подвійним кліком
   try {
     await vote(pollId, optionId);
     showMessage('Ваш голос враховано');
     await showPolls();
   } catch (error) {
     showMessage(error.message, true);
+    button.disabled = false;
   }
 }
 

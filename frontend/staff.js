@@ -1,49 +1,57 @@
 // Панель працівника ОСББ.
 
 let user = null;
-let cachedApartments = [];
-let cachedDebtors = [];
+let apartments = []; // список квартир із сервера
 
-(async function () {
+async function start() {
   user = await requireLogin(['staff']);
-  if (user) {
-    drawMenu(user);
-    initTabs();
+  if (!user) return;
 
-    // Початкові значення полів: сьогоднішня дата і поточний місяць
-    const todayText = new Date().toISOString().slice(0, 10);
-    $('#payment-date').value = todayText;
-    $('#charge-month').value = todayText.slice(0, 7);
+  drawMenu(user);
+  initTabs();
 
-    try {
-      await Promise.all([
-        showApartments(),
-        showChargeTypes(),
-        showPayments(),
-        showDebtors(),
-        showRequests(),
-        showPolls(),
-      ]);
-    } catch (error) {
-      showMessage(error.message, true);
-    }
+  // Початкові значення полів: сьогоднішня дата і поточний місяць
+  const todayText = new Date().toISOString().slice(0, 10);
+  $('#payment-date').value = todayText;
+  $('#charge-month').value = todayText.slice(0, 7);
+
+  try {
+    await loadApartments();
+    await showChargeTypes();
+    await showPayments();
+    await showDebtors();
+    await showRequests();
+    await showPolls();
+  } catch (error) {
+    showMessage(error.message, true);
   }
-})();
+}
 
-// Усі оновлення таблиць, які залежать від балансу
+start();
+
+// Після оплати чи нарахувань оновлюємо квартири (баланс) і боржників
 async function refreshBalances() {
-  await Promise.all([showApartments(), showDebtors()]);
+  await loadApartments();
+  await showDebtors();
 }
 
 // ---------- Квартири ----------
 
-function renderApartmentsTable() {
+// Завантажує квартири із сервера й малює їх
+async function loadApartments() {
+  apartments = await getApartments();
+  drawApartments();
+}
+
+// Малює таблицю квартир і списки квартир у формах (без запиту до сервера).
+// Окрема функція, щоб пошук працював миттєво, поки людина друкує.
+function drawApartments() {
   const search = $('#apartment-search').value.trim().toLowerCase();
 
   const rows = [];
   let options = '';
-  for (const apartment of cachedApartments) {
-    options += '<option value="' + apartment.id + '">' + apartment.label + ' — ' + esc(apartment.owner) + '</option>';
+  for (const apartment of apartments) {
+    options += '<option value="' + apartment.id + '">' + esc(apartment.label) + ' — ' + esc(apartment.owner) + '</option>';
 
     // Пошук: шукаємо текст у назві квартири та імені власника
     const text = (apartment.label + ' ' + apartment.owner).toLowerCase();
@@ -66,12 +74,7 @@ function renderApartmentsTable() {
   if (selected) select.value = selected;
 }
 
-async function showApartments() {
-  cachedApartments = await getApartments();
-  renderApartmentsTable();
-}
-
-$('#apartment-search').addEventListener('input', renderApartmentsTable);
+$('#apartment-search').addEventListener('input', drawApartments);
 
 onFormSubmit('apartment-form', async function (values, form) {
   await addApartment(values.building, values.number, Number(values.area));
@@ -109,10 +112,9 @@ onFormSubmit('charge-form', async function (values) {
 // ---------- Оплати ----------
 
 async function showPayments() {
-  const payments = await getPayments();
   const rows = [];
-  for (const payment of payments) {
-    rows.push([formatDate(payment.date), payment.apartment, esc(payment.note) || '—', money(payment.amount)]);
+  for (const payment of await getPayments()) {
+    rows.push([formatDate(payment.date), esc(payment.apartment), esc(payment.note) || '—', money(payment.amount)]);
   }
   $('#payment-table').innerHTML = makeTable(['Дата', 'Квартира', 'Примітка', 'Сума'], rows);
 }
@@ -122,36 +124,39 @@ onFormSubmit('payment-form', async function (values, form) {
   showMessage('Оплату зареєстровано, баланс перераховано');
   form.elements.amount.value = '';
   form.elements.note.value = '';
-  await Promise.all([showPayments(), refreshBalances()]);
+  await showPayments();
+  await refreshBalances();
 });
 
 // ---------- Боржники ----------
 
+let debtors = []; // зберігаємо, щоб потім записати в CSV
+
 async function showDebtors() {
-  cachedDebtors = await getDebtors();
+  debtors = await getDebtors();
 
   let total = 0;
   const rows = [];
-  for (const debtor of cachedDebtors) {
+  for (const debtor of debtors) {
     total += -debtor.balance; // баланс від'ємний, тому беремо з мінусом
-    rows.push([debtor.label, esc(debtor.owner), '<span class="red">' + money(-debtor.balance) + '</span>']);
+    rows.push([esc(debtor.label), esc(debtor.owner), '<span class="red">' + money(-debtor.balance) + '</span>']);
   }
   $('#debtor-table').innerHTML = makeTable(['Квартира', 'Співвласник', 'Борг'], rows);
 
-  if (cachedDebtors.length > 0) {
-    $('#debt-total').textContent = 'Боржників: ' + cachedDebtors.length + ' · загальний борг: ' + money(total);
+  if (debtors.length > 0) {
+    $('#debt-total').textContent = 'Боржників: ' + debtors.length + ' · загальний борг: ' + money(total);
   } else {
     $('#debt-total').textContent = 'Боржників немає';
   }
 }
 
 $('#csv-button').addEventListener('click', function () {
-  if (cachedDebtors.length === 0) {
+  if (debtors.length === 0) {
     showMessage('Немає даних для збереження', true);
     return;
   }
   const rows = [['Квартира', 'Співвласник', 'Борг, грн']];
-  for (const debtor of cachedDebtors) {
+  for (const debtor of debtors) {
     rows.push([debtor.label, debtor.owner, (-debtor.balance).toFixed(2)]);
   }
   downloadCsv('debtors.csv', rows);
@@ -166,7 +171,7 @@ async function showRequests() {
   for (const request of requests) {
     html += '<li class="card">';
     html += '<strong>№' + request.id + ' ' + esc(request.title) + '</strong> ' + statusHtml(request.status);
-    html += '<div class="muted">' + esc(request.author) + ' · ' + request.apartment + ' · ' + formatDate(request.date) + '</div>';
+    html += '<div class="muted">' + esc(request.author) + ' · ' + esc(request.apartment) + ' · ' + formatDate(request.date) + '</div>';
     if (request.description) {
       html += '<p>' + esc(request.description) + '</p>';
     }
@@ -186,7 +191,7 @@ async function showRequests() {
     html += '<div class="toolbar">' +
       '<select id="status-' + request.id + '">' + statusOptions + '</select>' +
       '<input id="comment-' + request.id + '" placeholder="Коментар (необов’язково)" maxlength="500">' +
-      '<button class="button small" onclick="saveRequestClick(' + request.id + ')">Зберегти</button>' +
+      '<button class="button small" onclick="saveRequestClick(' + request.id + ', this)">Зберегти</button>' +
       '</div>';
     html += '</li>';
   }
@@ -196,7 +201,8 @@ async function showRequests() {
   $('#request-list').innerHTML = html;
 }
 
-async function saveRequestClick(requestId) {
+async function saveRequestClick(requestId, button) {
+  button.disabled = true; // захист від подвійного кліку
   try {
     const status = document.getElementById('status-' + requestId).value;
     const comment = document.getElementById('comment-' + requestId).value;
@@ -205,6 +211,7 @@ async function saveRequestClick(requestId) {
     await showRequests();
   } catch (error) {
     showMessage(error.message, true);
+    button.disabled = false;
   }
 }
 
