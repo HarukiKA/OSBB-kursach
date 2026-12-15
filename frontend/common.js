@@ -183,15 +183,34 @@ function drawMenu(user) {
 
 async function logoutClick() {
   await logout();
-  location.href = 'index.html';
+  location.replace('index.html');
 }
 
 async function requireLogin(roles) {
   const user = await getCurrentUser();
-  if (!user || !roles.includes(user.role)) {
-    location.href = 'login.html';
+  if (!user) {
+    location.replace('login.html');
     return null;
   }
+  if (!roles.includes(user.role)) {
+    location.replace(HOME_PAGES[user.role] || 'index.html');
+    return null;
+  }
+
+  document.body.removeAttribute('data-protected');
+
+  window.addEventListener('pageshow', async function (event) {
+    if (event.persisted) {
+      document.body.setAttribute('data-protected', 'locked');
+      const freshUser = await getCurrentUser();
+      if (!freshUser || !roles.includes(freshUser.role)) {
+        location.replace('login.html');
+      } else {
+        document.body.removeAttribute('data-protected');
+      }
+    }
+  });
+
   return user;
 }
 

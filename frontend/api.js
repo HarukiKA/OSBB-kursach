@@ -12,7 +12,11 @@ async function apiRequest(path, options = {}) {
     headers['Authorization'] = 'Bearer ' + token;
   }
 
-  const settings = { method: options.method || 'GET', headers: headers };
+  const settings = {
+    method: options.method || 'GET',
+    headers: headers,
+    credentials: 'same-origin',
+  };
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
     settings.body = JSON.stringify(options.body);
@@ -70,13 +74,13 @@ async function logout() {
 }
 
 async function getCurrentUser() {
-  if (!sessionStorage.getItem('token')) return null;
   try {
     const data = await apiRequest('/auth/me', { redirectOn401: false });
     if (data && data.user) {
       sessionStorage.setItem('user', JSON.stringify(data.user));
       return data.user;
     }
+    sessionStorage.clear();
     return null;
   } catch (error) {
     sessionStorage.clear();

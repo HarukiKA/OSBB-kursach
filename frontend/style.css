@@ -33,6 +33,9 @@ body {
   display: flex;
   flex-direction: column;
 }
+body[data-protected="locked"] main {
+  visibility: hidden;
+}
 
 a { color: var(--pine); }
 
