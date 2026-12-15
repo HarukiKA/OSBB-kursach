@@ -1,5 +1,6 @@
 import app from './app';
 import { config } from './config';
+import { prisma } from './config/prisma';
 
 const server = app.listen(config.port, () => {
   console.log(
@@ -9,7 +10,8 @@ const server = app.listen(config.port, () => {
 
 const shutdown = (signal: string) => {
   console.log(`Received ${signal}. Shutting down gracefully...`);
-  server.close(() => {
+  server.close(async () => {
+    await prisma.$disconnect();
     process.exit(0);
   });
 };
