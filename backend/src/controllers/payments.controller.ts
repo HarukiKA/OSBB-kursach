@@ -59,7 +59,7 @@ export const getTariffsHandler = async (
   res: Response,
 ): Promise<void> => {
   const onlyActive =
-    req.user!.role === Role.RESIDENT || req.query.active === 'true';
+    !req.user || req.user.role === Role.RESIDENT || req.query.active === 'true';
   const tariffs = await listTariffs(onlyActive);
   res.status(200).json({ tariffs });
 };

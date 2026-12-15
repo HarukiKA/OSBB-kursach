@@ -15,10 +15,9 @@
     <div class="tabs">
       <button class="tab-button" data-tab="apartments">Квартири</button>
       <button class="tab-button" data-tab="charges">Нарахування</button>
-      <button class="tab-button" data-tab="payments">Оплати</button>
+      <button class="tab-button" data-tab="payments">Платежі</button>
       <button class="tab-button" data-tab="debtors">Боржники</button>
       <button class="tab-button" data-tab="requests">Заявки</button>
-      <button class="tab-button" data-tab="news">Оголошення й опитування</button>
     </div>
 
     <!-- Квартири -->
@@ -32,8 +31,10 @@
 
       <h2>Додати квартиру</h2>
       <form class="card form-grid" id="apartment-form">
-        <label>Будинок <input name="building" required placeholder="Будинок 1"></label>
-        <label>Номер квартири <input name="number" required></label>
+        <label>Номер квартири <input name="number" required placeholder="53"></label>
+        <label>Під’їзд <input name="entrance" type="number" min="1" value="1" required></label>
+        <label>Поверх <input name="floor" type="number" min="1" value="1" required></label>
+        <label>Кімнат <input name="roomsCount" type="number" min="1" value="2" required></label>
         <label>Площа, м² <input name="area" type="number" step="0.01" min="0.01" required></label>
         <button class="button" type="submit">Додати</button>
       </form>

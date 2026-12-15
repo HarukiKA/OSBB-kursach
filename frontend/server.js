@@ -1,8 +1,8 @@
 // =====================================================================
-// server.js — клієнт для роботи з REST API бекенду ОСББ.
+// server.js — клієнт для роботи з REST API бекенду ОСББ (відповідно до docs/api/API.md).
 // =====================================================================
 
-const API_BASE = 'http://localhost:3000/api';
+const API_BASE = '/api';
 const AUTH_TOKEN_KEY = 'authToken';
 const AUTH_USER_KEY = 'authUser';
 
@@ -72,7 +72,7 @@ async function apiRequest(path, options) {
   return payload;
 }
 
-// ---------- Авторизація ----------
+// ---------- Модуль 1: Авторизація ----------
 
 async function fetchCurrentUser() {
   const token = getAuthToken();
@@ -120,131 +120,109 @@ async function logout() {
         headers: { Authorization: 'Bearer ' + token },
       });
     } catch {
-      // Ігноруємо мережеві помилки при виході — локальна сесія вже очищена
+      // локальна сесія вже очищена
     }
   }
 }
 
-// ---------- Публічні дані ----------
+// ---------- Модуль 6: Dashboard ----------
 
-async function getAnnouncements() {
-  return apiRequest('/announcements');
+async function getDashboard() {
+  return apiRequest('/dashboard');
 }
 
-async function getChargeTypes() {
-  return apiRequest('/charge-types');
+// ---------- Тарифи та Платежі (Модуль 4) ----------
+
+async function getTariffs() {
+  const payload = await apiRequest('/tariffs');
+  return payload.tariffs || [];
 }
 
-// ---------- Співвласник ----------
-
-async function getMyApartments() {
-  return apiRequest('/apartments/my');
+async function getPayments(queryString) {
+  const suffix = queryString ? '?' + queryString : '';
+  return apiRequest('/payments' + suffix);
 }
 
-async function getMyCharges() {
-  return apiRequest('/charges/my');
-}
-
-async function getMyPayments() {
-  return apiRequest('/payments/my');
-}
-
-// ---------- Заявки ----------
-
-async function getRequests() {
-  return apiRequest('/requests');
-}
-
-async function addRequest(apartmentId, title, description) {
-  return apiRequest('/requests', {
+async function createPaymentRecord(data) {
+  const payload = await apiRequest('/payments', {
     method: 'POST',
-    body: { apartmentId: apartmentId, title: title, description: description },
+    body: data,
   });
+  return payload.payment;
 }
 
-async function updateRequest(requestId, status, comment) {
-  return apiRequest('/requests/' + requestId, {
-    method: 'PATCH',
-    body: { status: status, comment: comment },
+async function payOwnBill(paymentId) {
+  const payload = await apiRequest('/payments/' + paymentId, {
+    method: 'PUT',
+    body: { status: 'PAID' },
   });
+  return payload.payment;
 }
 
-// ---------- Працівник ОСББ ----------
+// ---------- Квартири (Модуль 3) ----------
 
 async function getApartments() {
-  return apiRequest('/apartments');
+  const payload = await apiRequest('/apartments');
+  return payload.apartments || [];
 }
 
-async function addApartment(building, number, area) {
-  return apiRequest('/apartments', {
+async function addApartment(entrance, floor, number, area, roomsCount) {
+  const payload = await apiRequest('/apartments', {
     method: 'POST',
-    body: { building: building, number: number, area: area },
+    body: {
+      entrance: Number(entrance) || 1,
+      floor: Number(floor) || 1,
+      number: String(number).trim(),
+      area: String(area),
+      roomsCount: Number(roomsCount) || 1,
+    },
   });
+  return payload.apartment;
 }
 
-async function generateCharges(typeId, month) {
-  const result = await apiRequest('/charges/generate', {
+// ---------- Заявки (Модуль 5) ----------
+
+async function getRequests() {
+  const payload = await apiRequest('/requests');
+  return payload.requests || [];
+}
+
+async function addRequest(apartmentId, title, description, category, priority) {
+  const body = {
+    title: title,
+    description: description,
+    category: category || 'Загальне',
+    priority: priority || 'MEDIUM',
+  };
+  if (apartmentId) {
+    body.apartmentId = Number(apartmentId);
+  }
+  const payload = await apiRequest('/requests', {
     method: 'POST',
-    body: { typeId: typeId, month: month },
+    body: body,
   });
-  return result.created;
+  return payload.request;
 }
 
-async function addPayment(apartmentId, date, amount, note) {
-  return apiRequest('/payments', {
-    method: 'POST',
-    body: { apartmentId: apartmentId, date: date, amount: amount, note: note },
+async function updateRequestStatus(requestId, status, adminComment) {
+  const payload = await apiRequest('/requests/' + requestId + '/status', {
+    method: 'PATCH',
+    body: { status: status, adminComment: adminComment },
   });
+  return payload.request;
 }
 
-async function getPayments() {
-  return apiRequest('/payments');
-}
-
-async function getDebtors() {
-  return apiRequest('/debtors');
-}
-
-async function addAnnouncement(title, text) {
-  return apiRequest('/announcements', {
-    method: 'POST',
-    body: { title: title, text: text },
-  });
-}
-
-// ---------- Опитування ----------
-
-async function getPolls() {
-  return apiRequest('/polls');
-}
-
-async function addPoll(question, optionsText, closesAt) {
-  return apiRequest('/polls', {
-    method: 'POST',
-    body: { question: question, options: optionsText, closesAt: closesAt },
-  });
-}
-
-async function vote(pollId, optionId) {
-  return apiRequest('/polls/' + pollId + '/vote', {
-    method: 'POST',
-    body: { optionId: optionId },
-  });
-}
-
-// ---------- Адміністратор ----------
+// ---------- Користувачі (Модуль 2) ----------
 
 async function getUsers() {
-  return apiRequest('/users');
+  const payload = await apiRequest('/users');
+  return payload.users || [];
 }
 
-async function updateUser(userId, role, active) {
-  return apiRequest('/users/' + userId, {
-    method: 'PATCH',
-    body: { role: role, active: active },
+async function updateUserRecord(userId, data) {
+  const payload = await apiRequest('/users/' + userId, {
+    method: 'PUT',
+    body: data,
   });
-}
-
-async function getLog() {
-  return apiRequest('/audit-logs');
+  return payload.user;
 }
