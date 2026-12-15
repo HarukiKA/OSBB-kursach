@@ -1,5 +1,5 @@
 // =====================================================================
-// common.js — спільні константи та функції інтерфейсу під новий Backend API.
+// common.js — спільні функції та константи для всіх сторінок порталу ОСББ.
 // =====================================================================
 
 const ORG_NAME = 'ОСББ «Сонячний Затишок»';
@@ -11,11 +11,11 @@ const STATUS_NAMES = {
   REJECTED: 'Відхилена',
 };
 
-const STATUS_BADGE_CLASS = {
+const STATUS_CLASSES = {
   NEW: 'new',
   IN_PROGRESS: 'in_progress',
   RESOLVED: 'done',
-  REJECTED: '',
+  REJECTED: 'rejected',
 };
 
 const PAYMENT_STATUS_NAMES = {
@@ -25,9 +25,23 @@ const PAYMENT_STATUS_NAMES = {
   CANCELLED: 'Скасовано',
 };
 
+const PAYMENT_STATUS_CLASSES = {
+  PENDING: 'new',
+  PAID: 'done',
+  OVERDUE: 'rejected',
+  CANCELLED: '',
+};
+
+const PRIORITY_NAMES = {
+  LOW: 'Низький',
+  MEDIUM: 'Звичайний',
+  HIGH: 'Високий',
+  URGENT: 'Терміновий',
+};
+
 const ROLE_NAMES = {
   RESIDENT: 'Мешканець',
-  ADMIN: 'Адміністратор ОСББ',
+  ADMIN: 'Адміністратор',
 };
 
 const HOME_PAGES = {
@@ -49,15 +63,17 @@ function esc(text) {
 }
 
 function money(number) {
-  return Number(number || 0).toLocaleString('uk-UA', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }) + ' грн';
+  return (
+    Number(number || 0).toLocaleString('uk-UA', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + ' грн'
+  );
 }
 
-function formatDate(value) {
-  if (!value) return '—';
-  const raw = String(value);
+function formatDate(text) {
+  if (!text) return '—';
+  const raw = String(text);
   const dt = raw.includes('T') ? new Date(raw) : new Date(raw + 'T00:00:00');
   if (Number.isNaN(dt.getTime())) return esc(raw);
   return dt.toLocaleDateString('uk-UA');
@@ -76,7 +92,9 @@ function showMessage(text, isError) {
   box.className = isError ? 'message error' : 'message';
   box.textContent = text;
   document.body.appendChild(box);
-  setTimeout(function () { box.remove(); }, 3500);
+  setTimeout(function () {
+    box.remove();
+  }, 3500);
 }
 
 function makeTable(headers, rows) {
@@ -100,37 +118,65 @@ function makeTable(headers, rows) {
 }
 
 function statusHtml(status) {
-  const cls = STATUS_BADGE_CLASS[status] || '';
+  const cls = STATUS_CLASSES[status] || '';
   const label = STATUS_NAMES[status] || status;
   return '<span class="badge ' + cls + '">' + esc(label) + '</span>';
 }
 
 function paymentStatusHtml(status) {
-  let cls = '';
-  if (status === 'PAID') cls = 'done';
-  else if (status === 'PENDING') cls = 'new';
-  else if (status === 'OVERDUE') cls = 'in_progress';
+  const cls = PAYMENT_STATUS_CLASSES[status] || '';
   const label = PAYMENT_STATUS_NAMES[status] || status;
   return '<span class="badge ' + cls + '">' + esc(label) + '</span>';
 }
 
+function statCardHtml(title, valueText, note, variantClass) {
+  const extra = variantClass ? ' ' + variantClass : '';
+  const numColor =
+    variantClass === 'debt' ? ' red' : variantClass === 'plus' ? ' green' : '';
+  return (
+    '<div class="card stat' +
+    extra +
+    '">' +
+    '<div class="muted">' +
+    esc(title) +
+    '</div>' +
+    '<div class="big-number' +
+    numColor +
+    '">' +
+    esc(valueText) +
+    '</div>' +
+    '<div class="muted">' +
+    esc(note) +
+    '</div>' +
+    '</div>'
+  );
+}
+
 function drawMenu(user) {
-  let html = '<a class="brand" href="index.html">' + ORG_NAME + '</a><nav><a href="index.html">Головна</a>';
+  let html =
+    '<a class="brand" href="index.html">' +
+    ORG_NAME +
+    '</a><nav><a href="index.html">Головна</a>';
   if (user) {
     if (user.role === 'RESIDENT') {
       html += '<a href="cabinet.html">Особистий кабінет</a>';
     } else if (user.role === 'ADMIN') {
-      html += '<a href="staff.html">Управління ОСББ</a>';
+      html += '<a href="staff.html">Управління будинком</a>';
       html += '<a href="admin.html">Користувачі та ролі</a>';
     }
   }
   html += '</nav>';
 
   if (user) {
-    html += '<span>' + esc(user.name) + ' · ' + (ROLE_NAMES[user.role] || user.role) + '</span> ';
+    html +=
+      '<span class="user">' +
+      esc(user.name) +
+      ' · ' +
+      esc(ROLE_NAMES[user.role] || user.role) +
+      '</span> ';
     html += '<button class="button small gray" onclick="logoutClick()">Вийти</button>';
   } else {
-    html += '<a class="button small gray" href="login.html">Увійти</a>';
+    html += '<a class="button small accent" href="login.html">Увійти</a>';
   }
   $('#topbar').innerHTML = html;
 }
@@ -141,7 +187,7 @@ async function logoutClick() {
 }
 
 async function requireLogin(roles) {
-  const user = await fetchCurrentUser();
+  const user = await getCurrentUser();
   if (!user || !roles.includes(user.role)) {
     location.href = 'login.html';
     return null;
@@ -150,7 +196,7 @@ async function requireLogin(roles) {
 }
 
 function initTabs() {
-  const buttons = document.querySelectorAll('.tab-button:not([hidden])');
+  const buttons = document.querySelectorAll('.tab-button');
   const panels = document.querySelectorAll('.tab-panel');
   if (buttons.length === 0) return;
 
@@ -164,7 +210,9 @@ function initTabs() {
   }
 
   for (const button of buttons) {
-    button.addEventListener('click', function () { showTab(button.dataset.tab); });
+    button.addEventListener('click', function () {
+      showTab(button.dataset.tab);
+    });
   }
   showTab(buttons[0].dataset.tab);
 }
@@ -178,11 +226,15 @@ function onFormSubmit(formId, callback) {
     for (const field of form.elements) {
       if (field.name) values[field.name] = field.value;
     }
+
+    const button = form.querySelector('button[type=submit]');
+    if (button) button.disabled = true;
     try {
       await callback(values, form);
     } catch (error) {
       showMessage(error.message, true);
     }
+    if (button) button.disabled = false;
   });
 }
 
@@ -202,7 +254,7 @@ function downloadCsv(fileName, rows) {
 }
 
 const DEMO_HINT =
-  'Тестові акаунти MariaDB:<br>' +
+  'Тестові акаунти (MariaDB):<br>' +
   '<b>ADMIN:</b> <code>b.savchuk@osbb-zatyshok.ua</code> / <code>Savchuk#Admin2026</code><br>' +
   '<b>RESIDENT (кв. 12):</b> <code>o.kovalchuk@ukr.net</code> / <code>Kovalchuk!12osbb</code><br>' +
   '<b>RESIDENT (кв. 24, борг):</b> <code>i.lysenko@ukr.net</code> / <code>Lysenko!24osbb</code>';

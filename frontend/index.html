@@ -3,33 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Головна — ОСББ «Затишок»</title>
+  <title>Головна — ОСББ «Сонячний Затишок»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Верхнє меню малює скрипт (функція drawMenu) -->
   <header class="topbar" id="topbar"></header>
 
   <main>
     <section class="hero">
-      <h1>ОСББ «Затишок»</h1>
-      <p>Облік внесків, заявки та оголошення вашого будинку в одному місці.</p>
-      <a class="button gray" href="login.html">Увійти до особистого кабінету</a>
+      <div>
+        <h1>Платежі, тарифи та заявки вашого будинку</h1>
+        <p>Перевіряйте нарахування, сплачуйте рахунки онлайн і відстежуйте виконання заявок — без черг та паперових журналів.</p>
+        <div class="hero-actions">
+          <a class="button accent" id="hero-primary-btn" href="login.html">Увійти до кабінету</a>
+          <a class="button ghost" href="#tariffs-section">Діючі тарифи</a>
+        </div>
+      </div>
+      <!-- Прикраса: будинок, у якому світяться вікна -->
+      <div class="facade" aria-hidden="true">
+        <i></i>
+        <i class="lit" style="--d:0"></i>
+        <i></i>
+        <i class="lit" style="--d:1"></i>
+        <i class="lit" style="--d:2"></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:3"></i>
+        <i></i>
+        <i class="lit" style="--d:4"></i>
+        <i></i>
+        <i class="lit" style="--d:5"></i>
+        <i class="lit" style="--d:0"></i>
+        <i></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:1"></i>
+        <i></i>
+        <i class="lit" style="--d:2"></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:3"></i>
+        <i></i>
+        <i class="lit" style="--d:4"></i>
+        <i class="lit" style="--d:5"></i>
+        <i></i>
+        <i></i>
+        <i class="lit" style="--d:0"></i>
+        <i></i>
+        <i></i>
+      </div>
     </section>
 
-    <h2>Діючі тарифи</h2>
+    <h2 id="tariffs-section">Діючі тарифи ОСББ</h2>
     <div id="tariffs"></div>
 
-    <h2>Контакти</h2>
+    <h2>Контакти правління</h2>
     <div class="card">
-      <p><strong>Адреса:</strong> вул. Соборна, 15</p>
-      <p><strong>Телефон правління:</strong> +380 (67) 123-45-67</p>
-      <p><strong>Години прийому:</strong> Вт, Чт з 16:00 до 19:00</p>
+      <p><strong>Адреса будинку:</strong> м. Київ, вул. Соборна, 15 (під’їзди 1–2)</p>
+      <p><strong>Голова правління:</strong> Савчук Богдан Ігорович · +380 (67) 345-12-89</p>
+      <p><strong>Години прийому мешканців:</strong> вівторок, четвер з 17:00 до 19:30</p>
     </div>
   </main>
 
-  <!-- Порядок важливий: спочатку server.js, потім common.js, потім скрипт сторінки -->
-  <script src="server.js"></script>
+  <footer class="footer"><span>ОСББ «Сонячний Затишок»</span><span>Автоматизована система управління будинком</span></footer>
+
+  <script src="api.js"></script>
   <script src="common.js"></script>
   <script src="index.js"></script>
 </body>

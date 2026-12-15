@@ -7,8 +7,7 @@ onFormSubmit('login-form', async function (values) {
   $('#login-error').textContent = '';
   try {
     const user = await login(values.email, values.password);
-    // Після входу відкриваємо сторінку, яка відповідає ролі користувача
-    location.href = HOME_PAGES[user.role];
+    location.href = HOME_PAGES[user.role] || 'index.html';
   } catch (error) {
     $('#login-error').textContent = error.message;
   }

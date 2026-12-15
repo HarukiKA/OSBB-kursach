@@ -1,30 +1,35 @@
-// Головна сторінка: діючі тарифи ОСББ із MariaDB.
+// Головна сторінка: діючі тарифи із MariaDB. Входити в систему не потрібно.
 
-(async function () {
-  const user = await fetchCurrentUser();
+async function start() {
+  const user = await getCurrentUser();
   drawMenu(user);
 
-  const heroBtn = document.querySelector('.hero a.button');
-  if (user && heroBtn) {
-    heroBtn.href = HOME_PAGES[user.role] || 'login.html';
-    heroBtn.textContent =
-      user.role === 'ADMIN' ? 'Перейти до панелі управління' : 'Перейти до особистого кабінету';
+  const primaryBtn = $('#hero-primary-btn');
+  if (user && primaryBtn) {
+    primaryBtn.href = HOME_PAGES[user.role] || 'login.html';
+    primaryBtn.textContent =
+      user.role === 'ADMIN' ? 'Відкрити панель управління' : 'Мій особистий кабінет';
   }
 
   try {
     const tariffs = await getTariffs();
     const rows = [];
     for (const item of tariffs) {
-      const method = item.unit === 'м²' ? 'за 1 м² площі' : 'фіксований (' + esc(item.unit) + ')';
+      const method =
+        item.unit === 'м²' ? 'за 1 м² загальної площі' : 'фіксований (' + esc(item.unit) + ')';
       rows.push([
-        '<strong>' + esc(item.name) + '</strong>' +
+        '<strong>' +
+          esc(item.name) +
+          '</strong>' +
           (item.description ? '<div class="muted">' + esc(item.description) + '</div>' : ''),
         method,
-        money(item.rate),
+        '<strong>' + money(item.rate) + '</strong>',
       ]);
     }
     $('#tariffs').innerHTML = makeTable(['Вид внеску', 'Спосіб розрахунку', 'Ставка'], rows);
   } catch (error) {
     showMessage(error.message, true);
   }
-})();
+}
+
+start();

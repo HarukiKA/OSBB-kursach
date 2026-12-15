@@ -1,49 +1,173 @@
-// Панель управління ОСББ (ADMIN) — квартири, нарахування за тарифами, платежі, боржники, заявки.
+// Панель управління будинком (ADMIN) у новому дизайні Dev 2.
 
 let user = null;
-let cachedApartments = [];
-let cachedDebtors = [];
+let apartments = [];
+let debtors = [];
 
-(async function () {
+async function start() {
   user = await requireLogin(['ADMIN']);
-  if (user) {
-    drawMenu(user);
-    initTabs();
+  if (!user) return;
 
-    const todayText = new Date().toISOString().slice(0, 10);
-    $('#payment-date').value = todayText;
-    $('#charge-month').value = todayText.slice(0, 7);
+  drawMenu(user);
+  initTabs();
 
-    try {
-      await Promise.all([
-        showApartments(),
-        showTariffs(),
-        showPayments(),
-        showDebtors(),
-        showRequests(),
-      ]);
-    } catch (error) {
-      showMessage(error.message, true);
-    }
+  const todayText = new Date().toISOString().slice(0, 10);
+  $('#payment-date').value = todayText;
+  $('#charge-month').value = todayText.slice(0, 7);
+
+  try {
+    await Promise.all([
+      loadDashboardAndDebtors(),
+      loadApartments(),
+      showTariffs(),
+      showPayments(),
+      showRequests(),
+    ]);
+  } catch (error) {
+    showMessage(error.message, true);
   }
-})();
-
-async function refreshAllFinancials() {
-  await Promise.all([showApartments(), showPayments(), showDebtors()]);
 }
+
+start();
+
+async function refreshFinancialViews() {
+  await Promise.all([loadDashboardAndDebtors(), loadApartments(), showPayments()]);
+}
+
+// ---------- Модуль 6: Огляд та Боржники (/api/dashboard) ----------
+
+async function loadDashboardAndDebtors() {
+  const payload = await getDashboard();
+  const dash = payload.dashboard;
+  const ov = dash.overview;
+  const fin = dash.finances;
+  const req = dash.requests;
+
+  let cards = '';
+  cards += statCardHtml(
+    'Квартири будинку',
+    ov.occupiedApartments + ' / ' + ov.totalApartments,
+    'Загальна площа: ' + ov.totalArea + ' м² · мешканців: ' + ov.activeResidents,
+    '',
+  );
+  cards += statCardHtml(
+    'Сплачено внесків',
+    money(fin.totalPaid),
+    'Рівень оплат: ' + fin.collectionRatePercent + '% із ' + money(fin.totalBilled),
+    'plus',
+  );
+  cards += statCardHtml(
+    'Очікує оплати',
+    money(fin.totalPending),
+    'Поточних рахунків: ' + fin.paymentsCount.pending,
+    '',
+  );
+  cards += statCardHtml(
+    'Прострочений борг',
+    money(fin.totalOverdue),
+    'Квартир-боржників: ' + fin.debtors.length,
+    Number(fin.totalOverdue) > 0 ? 'debt' : 'plus',
+  );
+  cards += statCardHtml(
+    'Заявки мешканців',
+    String(req.counts.new + req.counts.inProgress) + ' активних',
+    'Нові: ' + req.counts.new + ' · Термінові: ' + req.counts.urgentOpen + ' · Усього: ' + req.counts.total,
+    req.counts.urgentOpen > 0 ? 'debt' : '',
+  );
+  $('#admin-stats').innerHTML = cards;
+
+  const recentReqRows = (req.recentRequests || []).map(function (r) {
+    return [
+      '#' + r.id + ' <strong>' + esc(r.title) + '</strong>',
+      r.apartmentNumber ? 'Кв. №' + esc(r.apartmentNumber) : '—',
+      esc(r.authorName),
+      statusHtml(r.status),
+      formatDate(r.createdAt),
+    ];
+  });
+  $('#recent-requests-table').innerHTML = makeTable(
+    ['Заявка', 'Квартира', 'Автор', 'Статус', 'Дата'],
+    recentReqRows,
+  );
+
+  const recentPayRows = (dash.recentPayments || []).map(function (p) {
+    return [
+      formatMonth(p.period),
+      'Кв. №' + esc(p.apartmentNumber),
+      esc(p.tariffName || 'Платіж'),
+      paymentStatusHtml(p.status),
+      money(p.amount),
+    ];
+  });
+  $('#recent-payments-table').innerHTML = makeTable(
+    ['Період', 'Квартира', 'Тариф / Призначення', 'Статус', 'Сума'],
+    recentPayRows,
+  );
+
+  // Боржники
+  debtors = fin.debtors || [];
+  const debtorRows = debtors.map(function (d) {
+    const names =
+      d.residents && d.residents.length > 0
+        ? d.residents
+            .map(function (r) {
+              return r.name + (r.phone ? ' (' + r.phone + ')' : '');
+            })
+            .join(', ')
+        : '—';
+    return [
+      '<strong>Кв. №' + esc(d.apartmentNumber) + '</strong> (під’їзд ' + d.entrance + ', пов. ' + d.floor + ')',
+      esc(names),
+      '<span class="red"><strong>' + money(d.overdueAmount) + '</strong></span>',
+      money(d.pendingAmount),
+    ];
+  });
+  $('#debtor-table').innerHTML = makeTable(
+    ['Квартира', 'Мешканці', 'Прострочений борг', 'Поточні рахунки'],
+    debtorRows,
+  );
+
+  if (debtors.length > 0) {
+    $('#debt-total').textContent =
+      'Квартир із простроченим боргом: ' +
+      debtors.length +
+      ' · загальна прострочена сума: ' +
+      money(fin.totalOverdue);
+  } else {
+    $('#debt-total').textContent = 'Простроченої заборгованості немає';
+  }
+}
+
+$('#csv-button').addEventListener('click', function () {
+  if (debtors.length === 0) {
+    showMessage('Немає даних про боржників для експорту', true);
+    return;
+  }
+  const rows = [['Квартира', 'Під’їзд', 'Поверх', 'Мешканці', 'Прострочений борг, грн', 'Поточні рахунки, грн']];
+  for (const d of debtors) {
+    const names = (d.residents || []).map(function (r) { return r.name; }).join(', ');
+    rows.push(['Кв. №' + d.apartmentNumber, d.entrance, d.floor, names, d.overdueAmount, d.pendingAmount]);
+  }
+  downloadCsv('debtors_osbb.csv', rows);
+});
 
 // ---------- Квартири ----------
 
-function renderApartmentsTable() {
+async function loadApartments() {
+  apartments = await getApartments();
+  drawApartments();
+}
+
+function drawApartments() {
   const search = $('#apartment-search').value.trim().toLowerCase();
 
   const rows = [];
   let options = '';
-  for (const apt of cachedApartments) {
-    const residentsNames =
+  for (const apt of apartments) {
+    const ownerText =
       apt.residents && apt.residents.length > 0
         ? apt.residents.map(function (r) { return r.name; }).join(', ')
-        : 'Вільна (без мешканців)';
+        : 'Вільна квартира';
 
     options +=
       '<option value="' +
@@ -53,21 +177,22 @@ function renderApartmentsTable() {
       ' (' +
       apt.area +
       ' м²) — ' +
-      esc(residentsNames) +
+      esc(ownerText) +
       '</option>';
 
-    const haystack = ('кв ' + apt.number + ' ' + residentsNames).toLowerCase();
-    if (search !== '' && !haystack.includes(search)) continue;
+    const text = ('кв ' + apt.number + ' ' + ownerText).toLowerCase();
+    if (search !== '' && !text.includes(search)) continue;
 
     rows.push([
       '<strong>№' + esc(apt.number) + '</strong>',
-      'Під’їзд ' + apt.entrance + ', пов. ' + apt.floor,
+      'Під’їзд ' + apt.entrance + ', поверх ' + apt.floor,
       apt.area + ' м² (' + apt.roomsCount + ' кімн.)',
-      esc(residentsNames),
+      esc(ownerText),
+      'Платежів: ' + apt.counts.payments + ' · Заявок: ' + apt.counts.requests,
     ]);
   }
   $('#apartment-table').innerHTML = makeTable(
-    ['Квартира', 'Розташування', 'Площа / Кімнати', 'Мешканці'],
+    ['Квартира', 'Розташування', 'Площа / Кімнати', 'Мешканці', 'Активність'],
     rows,
   );
 
@@ -77,27 +202,22 @@ function renderApartmentsTable() {
   if (selected) select.value = selected;
 }
 
-async function showApartments() {
-  cachedApartments = await getApartments();
-  renderApartmentsTable();
-}
-
-$('#apartment-search').addEventListener('input', renderApartmentsTable);
+$('#apartment-search').addEventListener('input', drawApartments);
 
 onFormSubmit('apartment-form', async function (values, form) {
-  await addApartment(
-    values.entrance,
-    values.floor,
-    values.number,
-    values.area,
-    values.roomsCount,
-  );
+  await addApartment({
+    number: values.number,
+    entrance: Number(values.entrance),
+    floor: Number(values.floor),
+    roomsCount: Number(values.roomsCount),
+    area: String(values.area),
+  });
   showMessage('Квартиру №' + values.number + ' додано');
   form.reset();
-  await showApartments();
+  await Promise.all([loadApartments(), loadDashboardAndDebtors()]);
 });
 
-// ---------- Тарифи та масове нарахування ----------
+// ---------- Тарифи та масові нарахування ----------
 
 async function showTariffs() {
   const tariffs = await getTariffs();
@@ -106,28 +226,53 @@ async function showTariffs() {
   const rows = [];
   for (const t of tariffs) {
     if (t.active) {
-      options += '<option value="' + t.id + '">' + esc(t.name) + ' (' + money(t.rate) + '/' + esc(t.unit) + ')</option>';
+      options +=
+        '<option value="' +
+        t.id +
+        '">' +
+        esc(t.name) +
+        ' (' +
+        money(t.rate) +
+        ' / ' +
+        esc(t.unit) +
+        ')</option>';
     }
     const method = t.unit === 'м²' ? 'за 1 м² площі' : 'фіксований (' + esc(t.unit) + ')';
-    rows.push([esc(t.name), method, money(t.rate)]);
+    rows.push([
+      '<strong>' + esc(t.name) + '</strong>' + (t.description ? '<div class="muted">' + esc(t.description) + '</div>' : ''),
+      method,
+      money(t.rate),
+    ]);
   }
   $('#charge-type').innerHTML = options;
-  $('#types-table').innerHTML = makeTable(['Вид внеску', 'Спосіб', 'Ставка'], rows);
+  $('#types-table').innerHTML = makeTable(['Вид внеску', 'Спосіб розрахунку', 'Ставка'], rows);
 }
+
+onFormSubmit('tariff-form', async function (values, form) {
+  await addTariff({
+    name: values.name,
+    unit: values.unit,
+    rate: String(values.rate),
+    description: values.description,
+  });
+  showMessage('Новий тариф додано');
+  form.reset();
+  await Promise.all([showTariffs(), loadDashboardAndDebtors()]);
+});
 
 onFormSubmit('charge-form', async function (values) {
   const tariffId = Number(values.typeId);
   const period = values.month.slice(0, 7);
 
-  const existingPayload = await getPayments('period=' + encodeURIComponent(period) + '&tariffId=' + tariffId);
-  const existingAptIds = new Set(
-    (existingPayload.payments || []).map(function (p) { return p.apartmentId; }),
+  const existing = await getPayments('period=' + encodeURIComponent(period) + '&tariffId=' + tariffId);
+  const billedAptIds = new Set(
+    (existing.payments || []).map(function (p) { return p.apartmentId; }),
   );
 
   let created = 0;
-  for (const apt of cachedApartments) {
-    if (existingAptIds.has(apt.id)) continue;
-    await createPaymentRecord({
+  for (const apt of apartments) {
+    if (billedAptIds.has(apt.id)) continue;
+    await addPayment({
       apartmentId: apt.id,
       tariffId: tariffId,
       period: period,
@@ -137,20 +282,19 @@ onFormSubmit('charge-form', async function (values) {
   }
 
   if (created > 0) {
-    showMessage('Створено нових нарахувань: ' + created);
+    showMessage('Сформовано нових рахунків: ' + created);
   } else {
-    showMessage('За період ' + period + ' за цим тарифом нарахування вже сформовані');
+    showMessage('За період ' + period + ' за цим тарифом рахунки вже сформовані');
   }
-  await refreshAllFinancials();
+  await refreshFinancialViews();
 });
 
 // ---------- Платежі ----------
 
 async function showPayments() {
   const payload = await getPayments();
-  const payments = payload.payments || [];
   const rows = [];
-  for (const p of payments) {
+  for (const p of payload.payments || []) {
     const aptLabel = p.apartment ? 'Кв. №' + esc(p.apartment.number) : '—';
     const desc = p.description || (p.tariff ? p.tariff.name : 'Платіж');
     rows.push([
@@ -158,7 +302,7 @@ async function showPayments() {
       aptLabel,
       esc(desc),
       paymentStatusHtml(p.status),
-      money(p.amount),
+      '<strong>' + money(p.amount) + '</strong>',
     ]);
   }
   $('#payment-table').innerHTML = makeTable(
@@ -169,7 +313,7 @@ async function showPayments() {
 
 onFormSubmit('payment-form', async function (values, form) {
   const dateStr = values.date || new Date().toISOString().slice(0, 10);
-  await createPaymentRecord({
+  await addPayment({
     apartmentId: Number(values.apartmentId),
     period: dateStr.slice(0, 7),
     amount: String(values.amount),
@@ -177,58 +321,10 @@ onFormSubmit('payment-form', async function (values, form) {
     paidAt: new Date(dateStr + 'T12:00:00Z').toISOString(),
     description: values.note || 'Оплата внеску ОСББ',
   });
-  showMessage('Оплату зареєстровано');
+  showMessage('Оплату успішно зареєстровано');
   form.elements.amount.value = '';
   form.elements.note.value = '';
-  await refreshAllFinancials();
-});
-
-// ---------- Боржники (із /api/dashboard) ----------
-
-async function showDebtors() {
-  const payload = await getDashboard();
-  cachedDebtors = (payload.dashboard && payload.dashboard.finances && payload.dashboard.finances.debtors) || [];
-
-  const rows = [];
-  for (const d of cachedDebtors) {
-    const names =
-      d.residents && d.residents.length > 0
-        ? d.residents.map(function (r) { return r.name + (r.phone ? ' (' + r.phone + ')' : ''); }).join(', ')
-        : '—';
-    rows.push([
-      'Кв. №' + esc(d.apartmentNumber) + ' (під’їзд ' + d.entrance + ', пов. ' + d.floor + ')',
-      esc(names),
-      '<span class="red">' + money(d.overdueAmount) + '</span>',
-      money(d.pendingAmount),
-    ]);
-  }
-  $('#debtor-table').innerHTML = makeTable(
-    ['Квартира', 'Мешканці', 'Прострочений борг', 'Поточні рахунки'],
-    rows,
-  );
-
-  if (cachedDebtors.length > 0) {
-    $('#debt-total').textContent =
-      'Квартир із простроченим боргом: ' +
-      cachedDebtors.length +
-      ' · загальна прострочена заборгованість: ' +
-      money(payload.dashboard.finances.totalOverdue);
-  } else {
-    $('#debt-total').textContent = 'Простроченої заборгованості немає';
-  }
-}
-
-$('#csv-button').addEventListener('click', function () {
-  if (cachedDebtors.length === 0) {
-    showMessage('Немає даних для збереження', true);
-    return;
-  }
-  const rows = [['Квартира', 'Мешканці', 'Прострочений борг, грн', 'Поточні рахунки, грн']];
-  for (const d of cachedDebtors) {
-    const names = (d.residents || []).map(function (r) { return r.name; }).join(', ');
-    rows.push(['Кв. №' + d.apartmentNumber, names, d.overdueAmount, d.pendingAmount]);
-  }
-  downloadCsv('debtors.csv', rows);
+  await refreshFinancialViews();
 });
 
 // ---------- Заявки ----------
@@ -240,9 +336,16 @@ async function showRequests() {
   for (const request of requests) {
     const aptLabel = request.apartment ? 'Кв. №' + esc(request.apartment.number) : 'Без квартири';
     const authorName = request.author ? request.author.name : '—';
+    const priorityLabel = PRIORITY_NAMES[request.priority] || request.priority;
 
     html += '<li class="card">';
-    html += '<strong>№' + request.id + ' ' + esc(request.title) + '</strong> ' + statusHtml(request.status);
+    html +=
+      '<strong>№' +
+      request.id +
+      ' ' +
+      esc(request.title) +
+      '</strong> ' +
+      statusHtml(request.status);
     html +=
       '<div class="muted">' +
       esc(authorName) +
@@ -250,6 +353,8 @@ async function showRequests() {
       aptLabel +
       ' · ' +
       esc(request.category) +
+      ' · Пріоритет: ' +
+      esc(priorityLabel) +
       ' · ' +
       formatDate(request.createdAt) +
       '</div>';
@@ -271,13 +376,19 @@ async function showRequests() {
 
     html +=
       '<div class="toolbar">' +
-      '<select id="status-' + request.id + '">' + statusOptions + '</select>' +
+      '<select id="status-' +
+      request.id +
+      '">' +
+      statusOptions +
+      '</select>' +
       '<input id="comment-' +
       request.id +
-      '" placeholder="Коментар адміністратора" maxlength="500" value="' +
+      '" placeholder="Коментар правління (необов’язково)" maxlength="500" value="' +
       esc(request.adminComment || '') +
       '">' +
-      '<button class="button small" onclick="saveRequestClick(' + request.id + ')">Зберегти</button>' +
+      '<button class="button small" onclick="saveRequestClick(' +
+      request.id +
+      ', this)">Зберегти</button>' +
       '</div>';
     html += '</li>';
   }
@@ -287,14 +398,16 @@ async function showRequests() {
   $('#request-list').innerHTML = html;
 }
 
-async function saveRequestClick(requestId) {
+async function saveRequestClick(requestId, button) {
+  button.disabled = true;
   try {
     const status = document.getElementById('status-' + requestId).value;
     const comment = document.getElementById('comment-' + requestId).value;
     await updateRequestStatus(requestId, status, comment);
-    showMessage('Статус заявки оновлено');
-    await showRequests();
+    showMessage('Заявку №' + requestId + ' оновлено');
+    await Promise.all([showRequests(), loadDashboardAndDebtors()]);
   } catch (error) {
     showMessage(error.message, true);
+    button.disabled = false;
   }
 }
