@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Адмін-панель — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
@@ -13,33 +19,80 @@
   <header class="topbar" id="topbar"></header>
 
   <main>
-    <h1>Адміністрування системи</h1>
+    <div class="page-head">
+      <div>
+        <h1>Адміністрування системи</h1>
+        <p class="muted" id="subtitle"></p>
+      </div>
+    </div>
+
+    <!-- Зведення: скільки користувачів і яких ролей -->
+    <div class="cards" id="admin-cards"></div>
 
     <div class="tabs">
       <button class="tab-button" data-tab="users">Користувачі та ролі</button>
       <button class="tab-button" data-tab="log">Журнал дій</button>
+      <button class="tab-button" data-tab="roles">Права ролей</button>
       <button class="tab-button" data-tab="backup">Резервні копії</button>
     </div>
 
     <section id="users" class="tab-panel">
+      <div class="toolbar">
+        <label>Пошук (ПІБ або email)
+          <input type="search" id="user-search" placeholder="Наприклад: коваль">
+        </label>
+        <label>Роль
+          <select id="user-role-filter">
+            <option value="">Усі ролі</option>
+            <option value="owner">Співвласник</option>
+            <option value="staff">Працівник ОСББ</option>
+            <option value="admin">Адміністратор</option>
+          </select>
+        </label>
+        <label>Статус
+          <select id="user-status-filter">
+            <option value="">Усі</option>
+            <option value="active">Активні</option>
+            <option value="blocked">Заблоковані</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted summary" id="user-summary"></p>
       <div id="user-table"></div>
       <p class="muted">Змінити власну роль або заблокувати власний акаунт неможливо.</p>
     </section>
 
     <section id="log" class="tab-panel">
+      <div class="toolbar">
+        <label>Пошук за журналом
+          <input type="search" id="log-search" placeholder="Користувач, дія або деталі">
+        </label>
+        <label>Дія
+          <select id="log-action"></select>
+        </label>
+        <button class="button gray" id="log-csv">Зберегти у CSV</button>
+      </div>
+      <p class="muted summary" id="log-summary"></p>
       <div id="log-table"></div>
+    </section>
+
+    <section id="roles" class="tab-panel">
+      <p class="muted">Що кожна роль може робити в системі. Права перевіряє сервер, тому змінити їх у браузері неможливо.</p>
+      <div id="roles-table"></div>
     </section>
 
     <section id="backup" class="tab-panel">
       <div class="card">
-        <p>Резервне копіювання бази даних виконується на сервері щодня о 02:00. Копії зберігаються 14 днів у каталозі <code>/var/backups/osbb</code> (підрозділ 4.2 пояснювальної записки).</p>
-        <p>Відновлення з копії виконується на сервері командою:</p>
-        <pre><code>zcat /var/backups/osbb/osbb_РРРР-ММ-ДД.sql.gz | sudo mysql osbb</code></pre>
+        <p>Резервне копіювання бази даних налаштовується на сервері, де працює система. Рекомендується робити копію щодня вночі й зберігати її щонайменше 14 днів.</p>
+        <p>Для бази MariaDB / MySQL копію створює команда:</p>
+        <pre><code>mysqldump -u користувач -p назва_бази &gt; osbb_РРРР-ММ-ДД.sql</code></pre>
+        <p>Відновлення з копії:</p>
+        <pre><code>mysql -u користувач -p назва_бази &lt; osbb_РРРР-ММ-ДД.sql</code></pre>
       </div>
     </section>
   </main>
 
-  <footer class="footer"><span>ОСББ «Затишок»</span><span>Портал співвласників</span></footer>
+  <footer class="footer" id="footer"></footer>
 
   <script src="api.js"></script>
   <script src="common.js"></script>

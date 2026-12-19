@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Вхід — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
@@ -12,25 +18,61 @@
 <body>
   <header class="topbar" id="topbar"></header>
 
-  <main class="auth">
-    <h1>Вхід до кабінету</h1>
-    <p class="lead">Використовуйте email і пароль, які видало правління.</p>
-    <div class="hint" id="hint"></div>
+  <main class="auth-layout">
+    <div>
+      <h1>Вхід до кабінету</h1>
+      <p class="lead">Використовуйте email і пароль, які видало правління.</p>
 
-    <form class="card" id="login-form">
-      <label>Email
-        <input type="email" name="email" autocomplete="username" required>
-      </label>
-      <br>
-      <label>Пароль
-        <input type="password" name="password" autocomplete="current-password" required>
-      </label>
-      <p class="red" id="login-error" role="alert"></p>
-      <button class="button" type="submit">Увійти</button>
-    </form>
+      <form class="card" id="login-form">
+        <label>Email
+          <input type="email" name="email" autocomplete="username" required>
+        </label>
+        <br>
+        <label>Пароль
+          <span class="password-row">
+            <input type="password" name="password" id="password" autocomplete="current-password" required>
+            <button type="button" id="show-password" aria-label="Показати пароль"></button>
+          </span>
+        </label>
+        <p class="red" id="login-error" role="alert"></p>
+        <button class="button" type="submit">Увійти</button>
+      </form>
+
+      <!-- Кнопки швидкого заповнення тестових акаунтів -->
+      <div class="demo-box">
+        <div class="muted">Тестові акаунти — натисніть, щоб підставити логін і пароль:</div>
+        <div class="chips" id="demo-accounts"></div>
+      </div>
+    </div>
+
+    <div class="auth-info">
+      <div class="card feature">
+        <h3 id="role-owner-title"></h3>
+        <ul>
+          <li>баланс і борг по кожній квартирі</li>
+          <li>квитанції та історія оплат</li>
+          <li>заявки на ремонт і опитування</li>
+        </ul>
+      </div>
+      <div class="card feature">
+        <h3 id="role-staff-title"></h3>
+        <ul>
+          <li>нарахування й реєстрація оплат</li>
+          <li>боржники та експорт у CSV</li>
+          <li>робота із заявками й оголошеннями</li>
+        </ul>
+      </div>
+      <div class="card feature">
+        <h3 id="role-admin-title"></h3>
+        <ul>
+          <li>користувачі й ролі</li>
+          <li>журнал дій у системі</li>
+        </ul>
+      </div>
+    </div>
   </main>
 
-  <footer class="footer"><span>ОСББ «Затишок»</span><span>Портал співвласників</span></footer>
+  <footer class="footer" id="footer"></footer>
 
   <script src="api.js"></script>
   <script src="common.js"></script>

@@ -4,13 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Головна — ОСББ «Затишок»</title>
+  <!-- Тема (світла чи темна) застосовується до показу сторінки, щоб не було миготіння -->
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Верхнє меню малює скрипт (функція drawMenu) -->
+  <!-- Верхнє меню й підвал малює скрипт (функція drawMenu) -->
   <header class="topbar" id="topbar"></header>
 
   <main>
@@ -25,54 +32,123 @@
       </div>
       <!-- Прикраса: будинок, у якому світяться вікна -->
       <div class="facade" aria-hidden="true">
-        <i></i>
-        <i class="lit" style="--d:0"></i>
-        <i></i>
-        <i class="lit" style="--d:1"></i>
-        <i class="lit" style="--d:2"></i>
-        <i></i>
-        <i></i>
-        <i class="lit" style="--d:3"></i>
-        <i></i>
-        <i class="lit" style="--d:4"></i>
-        <i></i>
-        <i class="lit" style="--d:5"></i>
-        <i class="lit" style="--d:0"></i>
-        <i></i>
-        <i></i>
-        <i></i>
-        <i class="lit" style="--d:1"></i>
-        <i></i>
-        <i class="lit" style="--d:2"></i>
-        <i></i>
-        <i></i>
-        <i class="lit" style="--d:3"></i>
-        <i></i>
-        <i class="lit" style="--d:4"></i>
-        <i class="lit" style="--d:5"></i>
-        <i></i>
-        <i></i>
-        <i class="lit" style="--d:0"></i>
-        <i></i>
-        <i></i>
+        <i></i><i class="lit" style="--d:0"></i><i></i><i class="lit" style="--d:1"></i><i class="lit" style="--d:2"></i>
+        <i></i><i></i><i class="lit" style="--d:3"></i><i></i><i class="lit" style="--d:4"></i>
+        <i></i><i class="lit" style="--d:5"></i><i class="lit" style="--d:0"></i><i></i><i></i>
+        <i></i><i class="lit" style="--d:1"></i><i></i><i class="lit" style="--d:2"></i><i></i>
+        <i></i><i class="lit" style="--d:3"></i><i></i><i class="lit" style="--d:4"></i><i class="lit" style="--d:5"></i>
+        <i></i><i></i><i class="lit" style="--d:0"></i><i></i><i></i>
       </div>
     </section>
 
+    <!-- Адреса, години, телефон: заповнюються з ORG_INFO у common.js -->
+    <div class="info-tiles" id="info-tiles"></div>
+
+    <h2>Як це працює</h2>
+    <div class="steps">
+      <div class="card step">
+        <h3>Отримайте доступ</h3>
+        <p>Правління створює для вас акаунт і прив’язує його до вашої квартири. Логін і пароль видають особисто.</p>
+      </div>
+      <div class="card step">
+        <h3>Увійдіть у кабінет</h3>
+        <p>Одразу видно баланс, нарахування й оплати по кожній квартирі, а також усі нові оголошення.</p>
+      </div>
+      <div class="card step">
+        <h3>Керуйте справами онлайн</h3>
+        <p>Надсилайте заявки на ремонт, стежте за їхнім виконанням і голосуйте в опитуваннях будинку.</p>
+      </div>
+    </div>
+
     <h2 id="news">Оголошення</h2>
+    <div class="toolbar">
+      <label>Пошук за оголошеннями
+        <input type="search" id="news-search" placeholder="Наприклад: вода або збори">
+      </label>
+    </div>
     <ul class="list" id="announcements"></ul>
+    <p><button class="button gray" id="news-more" hidden></button></p>
 
     <h2>Діючі тарифи</h2>
-    <div id="tariffs"></div>
+    <div class="tariffs" id="tariffs"></div>
 
-    <h2>Контакти правління</h2>
+    <h2>Калькулятор щомісячних внесків</h2>
     <div class="card">
-      <p><strong>Адреса:</strong> [вулиця, будинок]</p>
-      <p><strong>Телефон:</strong> [номер]</p>
-      <p><strong>Години прийому:</strong> [дні та години]</p>
+      <label>Площа вашої квартири, м²
+        <input type="number" id="calc-area" value="50" min="1" max="500" step="0.1">
+      </label>
+      <div class="calc-result" id="calc-result"></div>
+      <p class="muted">Розрахунок орієнтовний. Точні суми бачите в особистому кабінеті в розділі «Нарахування».</p>
+    </div>
+
+    <h2>Що можна робити на порталі</h2>
+    <div class="steps">
+      <div class="card feature">
+        <h3>Співвласнику</h3>
+        <ul>
+          <li>переглядати баланс і борг по кожній квартирі</li>
+          <li>друкувати квитанції за місяць</li>
+          <li>надсилати заявки та бачити, як їх виконують</li>
+          <li>голосувати в опитуваннях будинку</li>
+        </ul>
+      </div>
+      <div class="card feature">
+        <h3>Працівнику ОСББ</h3>
+        <ul>
+          <li>формувати нарахування для всіх квартир</li>
+          <li>реєструвати оплати й бачити боржників</li>
+          <li>опрацьовувати заявки та коментувати їх</li>
+          <li>публікувати оголошення й опитування</li>
+        </ul>
+      </div>
+      <div class="card feature">
+        <h3>Адміністратору</h3>
+        <ul>
+          <li>керувати акаунтами й ролями</li>
+          <li>блокувати доступ, коли це потрібно</li>
+          <li>переглядати журнал усіх дій у системі</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Часті питання</h2>
+    <div class="faq">
+      <details>
+        <summary>Як отримати логін і пароль?</summary>
+        <p>Зверніться до правління в години прийому. Працівник створить акаунт і прив’яже його до вашої квартири.</p>
+      </details>
+      <details>
+        <summary>Як сплатити внески?</summary>
+        <p>Внесіть оплату у правлінні або переказом на рахунок ОСББ. Працівник зареєструє платіж, і баланс у кабінеті оновиться одразу.</p>
+      </details>
+      <details>
+        <summary>Як розраховується баланс?</summary>
+        <p>Баланс дорівнює сумі всіх оплат мінус сума всіх нарахувань. Від’ємне значення — це заборгованість, додатне — переплата.</p>
+      </details>
+      <details>
+        <summary>Як подати заявку на ремонт?</summary>
+        <p>Увійдіть у кабінет, відкрийте вкладку «Заявки», вкажіть тему й опис. Статус виконання змінюватиметься за етапами: «Нова», «У роботі», «Виконана».</p>
+      </details>
+      <details>
+        <summary>Чи обов’язкові результати опитувань?</summary>
+        <p>Опитування мають консультативний характер і не замінюють голосування на загальних зборах співвласників.</p>
+      </details>
+    </div>
+
+    <h2>Контакти й аварійні служби</h2>
+    <div class="grid-2">
+      <div class="card" id="contacts"></div>
+      <div class="card">
+        <h3>Аварійні номери</h3>
+        <div class="calc-row"><span>Рятувальна служба</span><strong>101</strong></div>
+        <div class="calc-row"><span>Поліція</span><strong>102</strong></div>
+        <div class="calc-row"><span>Швидка допомога</span><strong>103</strong></div>
+        <div class="calc-row"><span>Аварійна служба газу</span><strong>104</strong></div>
+      </div>
     </div>
   </main>
 
-  <footer class="footer"><span>ОСББ «Затишок»</span><span>Портал співвласників</span></footer>
+  <footer class="footer" id="footer"></footer>
 
   <!-- Порядок важливий: спочатку api.js, потім common.js, потім скрипт сторінки -->
   <script src="api.js"></script>

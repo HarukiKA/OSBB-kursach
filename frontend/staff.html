@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Панель працівника — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
@@ -13,7 +19,19 @@
   <header class="topbar" id="topbar"></header>
 
   <main>
-    <h1>Панель працівника ОСББ</h1>
+    <div class="page-head">
+      <div>
+        <h1>Панель працівника ОСББ</h1>
+        <p class="muted" id="subtitle"></p>
+      </div>
+      <div class="page-actions">
+        <button class="button accent" onclick="goToTab('payments')">Зареєструвати оплату</button>
+        <button class="button gray" onclick="goToTab('charges')">Нарахувати внески</button>
+      </div>
+    </div>
+
+    <!-- Зведення: квартири, боржники, оплати, заявки -->
+    <div class="cards" id="staff-cards"></div>
 
     <div class="tabs">
       <button class="tab-button" data-tab="apartments">Квартири</button>
@@ -30,7 +48,17 @@
         <label>Пошук (квартира або співвласник)
           <input type="search" id="apartment-search" placeholder="Наприклад: 12 або Коваль">
         </label>
+        <label>Сортування
+          <select id="apartment-sort">
+            <option value="number">За номером</option>
+            <option value="debt">Спочатку боржники</option>
+            <option value="area">За площею (більші зверху)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="debtors-only"> Лише боржники</label>
+        <button class="button gray" id="apartments-csv">Зберегти у CSV</button>
       </div>
+      <p class="muted summary" id="apartment-summary"></p>
       <div id="apartment-table"></div>
 
       <h2>Додати квартиру</h2>
@@ -50,6 +78,7 @@
         <label>Місяць <input type="month" name="month" id="charge-month" required></label>
         <button class="button" type="submit">Нарахувати всім квартирам</button>
       </form>
+      <p class="banner info" id="charge-preview"></p>
       <p class="muted">Повторне формування за той самий місяць не створює дублікатів.</p>
 
       <h2>Види внесків і ставки</h2>
@@ -67,7 +96,23 @@
         <button class="button" type="submit">Зареєструвати</button>
       </form>
 
-      <h2>Останні оплати</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Надходження за місяцями</h3>
+          <div id="payment-chart"></div>
+        </div>
+      </div>
+
+      <h2>Журнал оплат</h2>
+      <div class="toolbar">
+        <label>Квартира
+          <select id="pay-apartment"></select>
+        </label>
+        <label>З дати <input type="date" id="pay-from"></label>
+        <label>По дату <input type="date" id="pay-to"></label>
+        <button class="button gray" id="payments-csv">Зберегти у CSV</button>
+      </div>
+      <p class="muted summary" id="payment-summary"></p>
       <div id="payment-table"></div>
     </section>
 
@@ -77,11 +122,22 @@
         <span class="muted" id="debt-total"></span>
         <button class="button gray" id="csv-button">Зберегти у CSV</button>
       </div>
+      <div class="card">
+        <h3>Найбільші борги</h3>
+        <div id="debtor-chart"></div>
+      </div>
+      <h2>Усі боржники</h2>
       <div id="debtor-table"></div>
     </section>
 
     <!-- Заявки -->
     <section id="requests" class="tab-panel">
+      <div class="toolbar">
+        <label>Пошук за заявками
+          <input type="search" id="request-search" placeholder="Тема, автор або квартира">
+        </label>
+      </div>
+      <div class="chips" id="request-chips"></div>
       <ul class="list" id="request-list"></ul>
     </section>
 
@@ -109,7 +165,7 @@
     </section>
   </main>
 
-  <footer class="footer"><span>ОСББ «Затишок»</span><span>Портал співвласників</span></footer>
+  <footer class="footer" id="footer"></footer>
 
   <script src="api.js"></script>
   <script src="common.js"></script>

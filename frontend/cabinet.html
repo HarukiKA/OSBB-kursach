@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Особистий кабінет — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
@@ -13,7 +19,19 @@
   <header class="topbar" id="topbar"></header>
 
   <main>
-    <h1 id="hello">Особистий кабінет</h1>
+    <div class="page-head">
+      <div>
+        <h1 id="hello">Особистий кабінет</h1>
+        <p class="muted" id="subtitle"></p>
+      </div>
+      <div class="page-actions no-print">
+        <button class="button accent" onclick="goToTab('requests')">Нова заявка</button>
+        <button class="button gray" onclick="goToTab('charges')">Квитанція</button>
+      </div>
+    </div>
+
+    <!-- Важливі нагадування: борг, опитування, що чекають голосу -->
+    <div id="alerts"></div>
 
     <!-- Кнопки вкладок: data-tab = id панелі, яку вони показують -->
     <div class="tabs">
@@ -22,20 +40,55 @@
       <button class="tab-button" data-tab="requests">Заявки</button>
       <button class="tab-button" data-tab="polls">Опитування</button>
       <button class="tab-button" data-tab="news">Оголошення</button>
+      <button class="tab-button" data-tab="profile">Профіль</button>
     </div>
 
     <!-- Огляд -->
     <section id="overview" class="tab-panel">
       <div class="cards" id="balance-cards"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Нарахування та оплати за місяцями</h3>
+          <div id="month-chart"></div>
+        </div>
+        <div class="card">
+          <h3>Структура нарахувань</h3>
+          <div id="type-chart"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h2>Мої квартири</h2>
+          <div id="apartment-list"></div>
+        </div>
+        <div>
+          <h2>Остання активність</h2>
+          <ul class="timeline" id="activity"></ul>
+        </div>
+      </div>
       <p class="muted">Баланс = сума оплат − сума нарахувань. Борг показано червоним.</p>
     </section>
 
     <!-- Нарахування й оплати -->
     <section id="charges" class="tab-panel">
+      <div class="toolbar no-print">
+        <label id="apartment-filter-box">Квартира
+          <select id="filter-apartment"></select>
+        </label>
+        <label>Місяць
+          <select id="filter-month"></select>
+        </label>
+        <button class="button gray" id="csv-button">Зберегти у CSV</button>
+      </div>
+
       <h2>Нарахування</h2>
+      <p class="muted summary" id="charges-summary"></p>
       <div id="charges-table"></div>
 
       <h2>Оплати</h2>
+      <p class="muted summary" id="payments-summary"></p>
       <div id="payments-table"></div>
 
       <h2 class="no-print">Квитанція для друку</h2>
@@ -59,12 +112,13 @@
           <input name="title" maxlength="120" required placeholder="Наприклад: протікає дах">
         </label>
         <label class="full-width">Опис
-          <textarea name="description" rows="3" maxlength="1000"></textarea>
+          <textarea name="description" rows="3" maxlength="1000" placeholder="Де саме, коли помітили, що сталося"></textarea>
         </label>
         <button class="button" type="submit">Надіслати заявку</button>
       </form>
 
       <h2>Мої заявки</h2>
+      <div class="chips" id="request-chips"></div>
       <ul class="list" id="request-list"></ul>
     </section>
 
@@ -76,11 +130,23 @@
 
     <!-- Оголошення -->
     <section id="news" class="tab-panel">
+      <div class="toolbar">
+        <label>Пошук
+          <input type="search" id="news-search" placeholder="Наприклад: вода або збори">
+        </label>
+      </div>
       <ul class="list" id="news-list"></ul>
+    </section>
+
+    <!-- Профіль -->
+    <section id="profile" class="tab-panel">
+      <div class="card profile" id="profile-card"></div>
+      <h2>Мої квартири</h2>
+      <div id="profile-apartments"></div>
     </section>
   </main>
 
-  <footer class="footer"><span>ОСББ «Затишок»</span><span>Портал співвласників</span></footer>
+  <footer class="footer" id="footer"></footer>
 
   <script src="api.js"></script>
   <script src="common.js"></script>
