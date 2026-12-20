@@ -10,13 +10,18 @@ const ORG_INFO = {
   phone: '+38 (0432) 00-00-00',
   email: 'info@zatyshok.example',
   hours: 'Пн–Пт, 10:00–17:00',
+  // Платіжні реквізити (приклад — замініть на справжні)
+  recipient: 'ОСББ «Затишок»',
+  edrpou: '12345678',
+  iban: 'UA00 0000 0000 0000 0000 0000 00000',
+  bank: 'АТ «Приклад Банк»',
 };
 
 const STATUS_NAMES = { new: 'Нова', in_progress: 'У роботі', done: 'Виконана' };
 const ROLE_NAMES = { owner: 'Співвласник', staff: 'Працівник ОСББ', admin: 'Адміністратор' };
 // Яка сторінка є головною для кожної ролі
 const HOME_PAGES = { owner: 'cabinet.html', staff: 'staff.html', admin: 'admin.html' };
-const PANEL_NAMES = { owner: 'Особистий кабінет', staff: 'Панель працівника', admin: 'Адмін-панель' };
+const PANEL_NAMES = { owner: 'Кабінет', staff: 'Панель працівника', admin: 'Адмін-панель' };
 
 // Короткі назви місяців для підписів під графіками
 const MONTH_SHORT = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
@@ -365,7 +370,17 @@ function drawMenu(user) {
   const page = location.pathname.split('/').pop() || 'index.html';
 
   // Посилання меню. Поточну сторінку підсвічуємо.
-  const links = [{ href: 'index.html', text: 'Головна' }];
+  const links = [
+    { href: 'index.html', text: 'Головна' },
+    { href: 'news.html', text: 'Новини' },
+    { href: 'about.html', text: 'Про ОСББ' },
+    { href: 'documents.html', text: 'Документи' },
+    { href: 'contacts.html', text: 'Контакти' },
+  ];
+  if (user && user.role === 'owner') {
+    links.push({ href: 'pay.html', text: 'Оплата' });
+    links.push({ href: 'meters.html', text: 'Лічильники' });
+  }
   if (user) links.push({ href: HOME_PAGES[user.role], text: PANEL_NAMES[user.role] });
   let nav = '';
   for (const link of links) {
@@ -401,7 +416,8 @@ function drawFooter(user) {
   const footer = $('#footer');
   if (!footer) return;
 
-  let links = '<a href="index.html">Головна</a>';
+  let links = '<a href="index.html">Головна</a><a href="news.html">Новини</a><a href="about.html">Про ОСББ</a>' +
+    '<a href="documents.html">Документи</a><a href="contacts.html">Контакти</a>';
   if (user) {
     links += '<a href="' + HOME_PAGES[user.role] + '">' + PANEL_NAMES[user.role] + '</a>';
   } else {

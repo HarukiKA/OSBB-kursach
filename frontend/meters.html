@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лічильники — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Лічильники</h1>
+        <p class="muted">Записуйте показники води й електрики та дивіться, скільки витрачено.</p>
+      </div>
+    </div>
+
+    <div class="banner info">Показники зберігаються лише в цьому браузері й не надсилаються на сервер. Це нотатник для вашої зручності.</div>
+    <div class="grid-2">
+      <form class="card" id="meter-form">
+        <h3>Нові показники</h3>
+        <label>Лічильник
+          <select name="kind" id="meter-kind"></select>
+        </label>
+        <br>
+        <label>Дата
+          <input type="date" name="date" id="meter-date" required>
+        </label>
+        <br>
+        <label>Показник
+          <input type="number" name="value" id="meter-value" step="0.01" min="0" required>
+        </label>
+        <br>
+        <button class="button" type="submit">Зберегти</button>
+      </form>
+      <div class="card">
+        <h3>Витрата</h3>
+        <div id="meter-summary"></div>
+      </div>
+    </div>
+
+    <h2>Історія показників</h2>
+    <div id="meter-table"></div>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <!-- Порядок важливий: спочатку api.js, потім common.js, потім скрипт сторінки -->
+  <script src="api.js"></script>
+  <script src="common.js"></script>
+  <script src="meters.js"></script>
+</body>
+</html>

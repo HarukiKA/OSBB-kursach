@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Про ОСББ — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Про ОСББ «Затишок»</h1>
+        <p class="muted">Хто керує будинком і як ухвалюються рішення.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Що таке ОСББ</h3>
+        <p>Об'єднання співвласників багатоквартирного будинку — це організація, яку створюють мешканці, щоб разом утримувати будинок: оплачувати комунальні послуги, ремонтувати спільні приміщення та вирішувати спільні питання.</p>
+        <p>Найвищий орган об'єднання — загальні збори співвласників. Між зборами будинком керує правління.</p>
+      </div>
+      <div class="card">
+        <h3>Будинок у цифрах</h3>
+        <div id="house-facts"></div>
+      </div>
+    </div>
+
+    <h2>Правління</h2>
+    <div class="steps" id="board"></div>
+
+    <h2>Чим ми займаємося</h2>
+    <div class="steps" id="duties"></div>
+
+    <h2>Як ми працюємо</h2>
+    <div class="faq" id="rules"></div>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <!-- Порядок важливий: спочатку api.js, потім common.js, потім скрипт сторінки -->
+  <script src="api.js"></script>
+  <script src="common.js"></script>
+  <script src="about.js"></script>
+</body>
+</html>

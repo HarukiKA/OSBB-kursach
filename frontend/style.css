@@ -662,3 +662,9 @@ code {
 
 /* Заголовок картки не заходить під іконку */
 .stat-title { padding-right: 44px; }
+
+/* Значення реквізиту й кнопка копіювання в один рядок */
+.req-value { display: flex; align-items: center; gap: 6px; text-align: right; overflow-wrap: anywhere; }
+.req-value .icon-button { flex: none; width: 32px; height: 32px; }
+.req-value .icon-button { color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.req-value .icon-button:hover { background: var(--line); }
