@@ -11,6 +11,10 @@ const PROTECTED_PAGES: Record<string, { roles: Role[]; canonicalPath: string }> 
   '/staff': { roles: [Role.ADMIN], canonicalPath: '/staff.html' },
   '/cabinet.html': { roles: [Role.RESIDENT], canonicalPath: '/cabinet.html' },
   '/cabinet': { roles: [Role.RESIDENT], canonicalPath: '/cabinet.html' },
+  '/pay.html': { roles: [Role.RESIDENT], canonicalPath: '/pay.html' },
+  '/pay': { roles: [Role.RESIDENT], canonicalPath: '/pay.html' },
+  '/meters.html': { roles: [Role.RESIDENT], canonicalPath: '/meters.html' },
+  '/meters': { roles: [Role.RESIDENT], canonicalPath: '/meters.html' },
 };
 
 const ROLE_DEFAULT_PAGE: Record<Role, string> = {

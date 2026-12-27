@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Контакти — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Контакти</h1>
+        <p class="muted">Як зв'язатися з правлінням та аварійними службами.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Правління</h3>
+        <div id="contact-info"></div>
+        <p><a class="button gray small" id="map-link" target="_blank" rel="noopener">Відкрити на карті</a></p>
+      </div>
+      <div class="card">
+        <h3>Аварійні номери</h3>
+        <div id="emergency"></div>
+      </div>
+    </div>
+
+    <h2>Написати правлінню</h2>
+    <form class="card" id="contact-form">
+      <label>Ваше ім'я
+        <input type="text" name="name" required>
+      </label>
+      <br>
+      <label>Тема
+        <select name="topic">
+          <option>Питання щодо нарахувань</option>
+          <option>Пропозиція для зборів</option>
+          <option>Скарга</option>
+          <option>Інше</option>
+        </select>
+      </label>
+      <br>
+      <label>Повідомлення
+        <textarea name="text" rows="5" required></textarea>
+      </label>
+      <p class="muted">Кнопка відкриє вашу поштову програму з готовим листом. Для заявок на ремонт використовуйте особистий кабінет.</p>
+      <button class="button" type="submit">Підготувати лист</button>
+    </form>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <!-- Порядок важливий: спочатку api.js, потім common.js, потім скрипт сторінки -->
+  <script src="api.js"></script>
+  <script src="common.js"></script>
+  <script src="contacts.js"></script>
+</body>
+</html>

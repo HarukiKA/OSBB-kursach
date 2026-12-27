@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Оплата — ОСББ «Затишок»</title>
+  <script>
+    try {
+      var theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    } catch (error) { /* не страшно: буде світла тема */ }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Оплата внесків</h1>
+        <p class="muted">Сума до сплати, реквізити та призначення платежу.</p>
+      </div>
+    </div>
+
+    <div id="pay-alert"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>До сплати</h3>
+        <label for="pay-apartment">Квартира</label>
+        <select id="pay-apartment"></select>
+        <div class="big-number" id="pay-amount"></div>
+        <p class="muted" id="pay-note"></p>
+        <p class="no-print">
+          <button class="button" id="pay-copy-amount">Скопіювати суму</button>
+          <button class="button gray" onclick="window.print()">Друкувати</button>
+        </p>
+      </div>
+      <div class="card">
+        <h3>Реквізити для оплати</h3>
+        <div id="requisites"></div>
+      </div>
+    </div>
+
+    <h2>Як оплатити</h2>
+    <div class="steps" id="pay-steps"></div>
+
+    <h2>Останні оплати</h2>
+    <div id="pay-history"></div>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <!-- Порядок важливий: спочатку api.js, потім common.js, потім скрипт сторінки -->
+  <script src="api.js"></script>
+  <script src="common.js"></script>
+  <script src="pay.js"></script>
+</body>
+</html>

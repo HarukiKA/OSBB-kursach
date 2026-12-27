@@ -205,3 +205,63 @@ async function updateRequestStatus(requestId, status, adminComment) {
   });
   return data.request;
 }
+
+// ---------- Адаптери для нових сторінок (index, news, pay) ----------
+
+async function getChargeTypes() {
+  const tariffs = await getTariffs();
+  return tariffs.map(function (t) {
+    return {
+      id: t.id,
+      name: t.name,
+      rate: Number(t.rate),
+      method: String(t.unit || '').includes('м') ? 'per_m2' : 'fixed',
+    };
+  });
+}
+
+async function getAnnouncements() {
+  return [
+    {
+      id: 1,
+      title: 'Планове оновлення тарифів та графіка прийому',
+      date: new Date().toISOString().slice(0, 10),
+      text: 'Усі актуальні нарахування, тарифи та заявки доступні в особистому кабінеті мешканця.',
+    },
+    {
+      id: 2,
+      title: 'Нагадування про оплату внесків до 20 числа',
+      date: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10),
+      text: 'Просимо своєчасно сплачувати щомісячні внески за реквізитами ОСББ або через кабінет.',
+    },
+  ];
+}
+
+async function getMyApartments() {
+  const user = await getCurrentUser();
+  if (!user || !user.apartment) return [];
+  const res = await getPayments();
+  const s = res.summary || {};
+  const debt = Number(s.pendingAmount || 0) + Number(s.overdueAmount || 0);
+  return [
+    {
+      id: user.apartment.id,
+      label: 'Кв. ' + user.apartment.number + ' (під\'їзд ' + user.apartment.entrance + ', ' + user.apartment.area + ' м²)',
+      balance: -debt,
+    },
+  ];
+}
+
+async function getMyPayments() {
+  const res = await getPayments();
+  return (res.payments || [])
+    .filter(function (p) { return p.status === 'PAID'; })
+    .map(function (p) {
+      return {
+        date: (p.paidAt || p.createdAt || '').slice(0, 10),
+        apartment: p.apartment ? 'Кв. ' + p.apartment.number : '—',
+        note: p.description || p.period || 'Внесок ОСББ',
+        amount: Number(p.amount),
+      };
+    });
+}
