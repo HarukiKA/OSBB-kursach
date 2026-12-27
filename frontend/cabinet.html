@@ -3,36 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Особистий кабінет — ОСББ «Затишок»</title>
+  <title>Особистий кабінет — ОСББ «Сонячний Затишок»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-protected="locked">
   <header class="topbar" id="topbar"></header>
 
   <main>
     <h1 id="hello">Особистий кабінет</h1>
 
-    <!-- Кнопки вкладок: data-tab = id панелі, яку вони показують -->
     <div class="tabs">
       <button class="tab-button" data-tab="overview">Огляд</button>
       <button class="tab-button" data-tab="charges">Нарахування й оплати</button>
-      <button class="tab-button" data-tab="requests">Заявки</button>
-      <button class="tab-button" data-tab="polls">Опитування</button>
-      <button class="tab-button" data-tab="news">Оголошення</button>
+      <button class="tab-button" data-tab="requests">Мої заявки</button>
     </div>
 
-    <!-- Огляд -->
+    <!-- Огляд (Dashboard мешканця) -->
     <section id="overview" class="tab-panel">
       <div class="cards" id="balance-cards"></div>
-      <p class="muted">Баланс = сума оплат − сума нарахувань. Борг показано червоним.</p>
+      <h2>Діючі тарифи ОСББ</h2>
+      <div id="cabinet-tariffs"></div>
     </section>
 
     <!-- Нарахування й оплати -->
     <section id="charges" class="tab-panel">
-      <h2>Нарахування</h2>
+      <div class="toolbar no-print">
+        <label>Фільтр за періодом (YYYY-MM)
+          <input type="month" id="filter-period">
+        </label>
+        <label>Статус
+          <select id="filter-status">
+            <option value="">Усі статуси</option>
+            <option value="PENDING">Очікує оплати</option>
+            <option value="OVERDUE">Прострочено</option>
+            <option value="PAID">Оплачено</option>
+          </select>
+        </label>
+        <button class="button small gray" id="filter-reset" type="button">Скинути</button>
+      </div>
+
+      <h2>Рахунки до сплати</h2>
       <div id="charges-table"></div>
 
-      <h2>Оплати</h2>
+      <h2>Історія оплачених рахунків</h2>
       <div id="payments-table"></div>
 
       <h2 class="no-print">Квитанція для друку</h2>
@@ -40,44 +56,53 @@
         <label>Місяць
           <select id="receipt-month"></select>
         </label>
-        <button class="button" id="receipt-button">Сформувати квитанцію</button>
+        <button class="button" id="receipt-button" type="button">Сформувати квитанцію</button>
       </div>
       <div id="receipt" class="card" hidden></div>
     </section>
 
     <!-- Заявки -->
     <section id="requests" class="tab-panel">
-      <h2>Нова заявка</h2>
+      <h2>Нова заявка до правління</h2>
       <form class="card form-grid" id="request-form">
         <label>Квартира
           <select name="apartmentId" id="request-apartment"></select>
         </label>
-        <label>Тема
-          <input name="title" maxlength="120" required placeholder="Наприклад: протікає дах">
+        <label>Категорія
+          <select name="category">
+            <option value="Сантехніка">Сантехніка</option>
+            <option value="Електрика">Електрика</option>
+            <option value="Ліфт">Ліфт</option>
+            <option value="Благоустрій">Благоустрій</option>
+            <option value="Домофон">Домофон</option>
+            <option value="Загальне">Загальне</option>
+          </select>
         </label>
-        <label class="full-width">Опис
-          <textarea name="description" rows="3" maxlength="1000"></textarea>
+        <label>Пріоритет
+          <select name="priority">
+            <option value="MEDIUM">Звичайний</option>
+            <option value="LOW">Низький</option>
+            <option value="HIGH">Високий</option>
+            <option value="URGENT">Терміновий</option>
+          </select>
         </label>
-        <button class="button" type="submit">Надіслати заявку</button>
+        <label class="full-width">Тема заявки
+          <input name="title" maxlength="200" required placeholder="Наприклад: підтікає стояк холодної води">
+        </label>
+        <label class="full-width">Детальний опис
+          <textarea name="description" rows="3" maxlength="2000" required placeholder="Опишіть проблему та зручний час для огляду майстром"></textarea>
+        </label>
+        <button class="button accent" type="submit">Надіслати заявку</button>
       </form>
 
       <h2>Мої заявки</h2>
       <ul class="list" id="request-list"></ul>
     </section>
-
-    <!-- Опитування -->
-    <section id="polls" class="tab-panel">
-      <ul class="list" id="poll-list"></ul>
-      <p class="muted">Опитування мають консультативний характер і не замінюють голосування на загальних зборах.</p>
-    </section>
-
-    <!-- Оголошення -->
-    <section id="news" class="tab-panel">
-      <ul class="list" id="news-list"></ul>
-    </section>
   </main>
 
-  <script src="server.js"></script>
+  <footer class="footer"><span>ОСББ «Сонячний Затишок»</span><span>Особистий кабінет мешканця</span></footer>
+
+  <script src="api.js"></script>
   <script src="common.js"></script>
   <script src="cabinet.js"></script>
 </body>

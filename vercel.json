@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "installCommand": "cd backend && npm install --include=dev && npx prisma generate",
+  "buildCommand": "cd backend && npm run build && mkdir -p ../public && echo ok > ../public/.vercel-keep",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{frontend/**,backend/dist/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ]
+}

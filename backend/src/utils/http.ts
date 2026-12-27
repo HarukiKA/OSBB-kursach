@@ -8,6 +8,7 @@ export const createHttpError = (message: string, statusCode: number): AppError =
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DECIMAL_2_REGEX = /^\d+(\.\d{1,2})?$/;
+const PERIOD_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const isValidEmail = (value: string): boolean => EMAIL_REGEX.test(value);
 
@@ -35,4 +36,28 @@ export const parsePositiveDecimalString = (value: unknown, fieldLabel: string): 
     throw createHttpError(`Значення поля "${fieldLabel}" має бути більшим за 0`, 400);
   }
   return numeric.toFixed(2);
+};
+
+export const parsePeriod = (value: unknown, fieldLabel = 'period'): string => {
+  if (typeof value !== 'string' || !PERIOD_REGEX.test(value.trim())) {
+    throw createHttpError(
+      `Некоректний формат поля "${fieldLabel}" (очікується формат YYYY-MM, наприклад 2026-12)`,
+      400,
+    );
+  }
+  return value.trim();
+};
+
+export const parseOptionalDate = (value: unknown, fieldLabel: string): Date | null => {
+  if (value === null || value === '') {
+    return null;
+  }
+  if (typeof value !== 'string' && !(value instanceof Date)) {
+    throw createHttpError(`Некоректний формат дати у полі "${fieldLabel}"`, 400);
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw createHttpError(`Некоректна дата у полі "${fieldLabel}"`, 400);
+  }
+  return parsed;
 };

@@ -1,28 +1,54 @@
-// Адмін-панель: користувачі, ролі, журнал дій.
+// Адмін-панель користувачів (ADMIN): створення, ролі, активність, прив’язка до квартири (/api/users).
 
 let user = null;
-(async function () {
-  user = await requireLogin(['admin']);
-  if (user) {
-    drawMenu(user);
-    initTabs();
-    try {
-      await Promise.all([showUsers(), showLog()]);
-    } catch (error) {
-      showMessage(error.message, true);
-    }
-  }
-})();
+let apartments = [];
 
-// ---------- Користувачі ----------
+async function start() {
+  user = await requireLogin(['ADMIN']);
+  if (!user) return;
+
+  drawMenu(user);
+  initTabs();
+
+  try {
+    apartments = await getApartments();
+    fillNewUserApartmentOptions();
+    await showUsers();
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+start();
+
+function buildApartmentSelectOptions(selectedId) {
+  let html = '<option value="">— Без квартири —</option>';
+  for (const apt of apartments) {
+    const selected = selectedId === apt.id ? ' selected' : '';
+    html +=
+      '<option value="' +
+      apt.id +
+      '"' +
+      selected +
+      '>Кв. №' +
+      esc(apt.number) +
+      ' (' +
+      apt.area +
+      ' м²)</option>';
+  }
+  return html;
+}
+
+function fillNewUserApartmentOptions() {
+  $('#new-user-apartment').innerHTML = buildApartmentSelectOptions(null);
+}
 
 async function showUsers() {
-  const users = await getUsers();
   const rows = [];
 
-  for (const person of users) {
-    // Себе змінювати не можна, тому для свого рядка поля вимкнені
-    const disabled = person.id === user.id ? ' disabled' : '';
+  for (const person of await getUsers()) {
+    const isSelf = person.id === user.id;
+    const disabled = isSelf ? ' disabled' : '';
 
     let roleOptions = '';
     for (const key in ROLE_NAMES) {
@@ -31,37 +57,87 @@ async function showUsers() {
     }
 
     const checked = person.active ? ' checked' : '';
+    const actionsHtml =
+      '<button class="button small" onclick="saveUserClick(' +
+      person.id +
+      ', this)">Зберегти</button>' +
+      (isSelf
+        ? ''
+        : ' <button class="button small gray" onclick="deleteUserClick(' +
+          person.id +
+          ', this)">Видалити</button>');
 
     rows.push([
-      esc(person.name),
+      '<strong>' +
+        esc(person.name) +
+        '</strong>' +
+        (person.phone ? '<div class="muted">' + esc(person.phone) + '</div>' : ''),
       esc(person.email),
+      '<select id="apt-' +
+        person.id +
+        '">' +
+        buildApartmentSelectOptions(person.apartmentId) +
+        '</select>',
       '<select id="role-' + person.id + '"' + disabled + '>' + roleOptions + '</select>',
-      '<label><input type="checkbox" id="active-' + person.id + '"' + checked + disabled + '> Активний</label>',
-      '<button class="button small"' + disabled + ' onclick="saveUserClick(' + person.id + ')">Зберегти</button>',
+      '<label><input type="checkbox" id="active-' +
+        person.id +
+        '"' +
+        checked +
+        disabled +
+        '> Активний</label>',
+      actionsHtml,
     ]);
   }
-  $('#user-table').innerHTML = makeTable(['ПІБ', 'Email', 'Роль', 'Статус', ''], rows);
+  $('#user-table').innerHTML = makeTable(
+    ['ПІБ / Телефон', 'Email', 'Квартира', 'Роль', 'Статус', 'Дії'],
+    rows,
+  );
 }
 
-async function saveUserClick(userId) {
+async function saveUserClick(userId, button) {
+  button.disabled = true;
   try {
-    const role = document.getElementById('role-' + userId).value;
-    const active = document.getElementById('active-' + userId).checked;
-    await updateUser(userId, role, active);
+    const isSelf = userId === user.id;
+    const aptValue = document.getElementById('apt-' + userId).value;
+    const payload = {
+      apartmentId: aptValue ? Number(aptValue) : null,
+    };
+    if (!isSelf) {
+      payload.role = document.getElementById('role-' + userId).value;
+      payload.active = document.getElementById('active-' + userId).checked;
+    }
+    await updateUser(userId, payload);
     showMessage('Зміни збережено');
-    await Promise.all([showUsers(), showLog()]);
+    await showUsers();
   } catch (error) {
     showMessage(error.message, true);
+    button.disabled = false;
   }
 }
 
-// ---------- Журнал дій ----------
-
-async function showLog() {
-  const logs = await getLog();
-  const rows = [];
-  for (const entry of logs) {
-    rows.push([entry.time, esc(entry.user), esc(entry.action), esc(entry.details) || '—']);
+async function deleteUserClick(userId, button) {
+  if (!confirm('Видалити цього користувача?')) return;
+  button.disabled = true;
+  try {
+    await deleteUser(userId);
+    showMessage('Користувача видалено');
+    await showUsers();
+  } catch (error) {
+    showMessage(error.message, true);
+    button.disabled = false;
   }
-  $('#log-table').innerHTML = makeTable(['Час', 'Користувач', 'Дія', 'Деталі'], rows);
 }
+
+onFormSubmit('user-create-form', async function (values, form) {
+  await createUser({
+    name: values.name,
+    email: values.email,
+    password: values.password,
+    phone: values.phone || null,
+    role: values.role,
+    apartmentId: values.apartmentId ? Number(values.apartmentId) : null,
+  });
+  showMessage('Користувача успішно створено');
+  form.reset();
+  await showUsers();
+});
