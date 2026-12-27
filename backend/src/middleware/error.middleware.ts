@@ -14,7 +14,7 @@ export const errorHandler = (
   const statusCode = err.statusCode ?? 500;
   const message = err.message || 'Internal Server Error';
 
-  if (config.nodeEnv === 'development') {
+  if (statusCode >= 500 && config.nodeEnv === 'development') {
     console.error(err);
   }
 
@@ -23,4 +23,3 @@ export const errorHandler = (
     message,
   });
 };
-

@@ -1,273 +1,344 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../src/config/prisma';
-import { ChargeMethod, RequestStatus, Role } from '../src/generated/prisma/enums';
-
-const DEMO_USERS: Array<{ email: string; password: string; name: string; role: Role }> = [
-  { email: 'owner@osbb.ua', password: 'owner123', name: 'Олена Коваль', role: Role.owner },
-  { email: 'staff@osbb.ua', password: 'staff123', name: 'Іван Мельник', role: Role.staff },
-  { email: 'admin@osbb.ua', password: 'admin123', name: 'Адміністратор', role: Role.admin },
-  { email: 'petrenko@osbb.ua', password: 'owner123', name: 'Петро Петренко', role: Role.owner },
-];
-
-const round2 = (value: number): number => Math.round(value * 100) / 100;
+import {
+  PaymentStatus,
+  RequestPriority,
+  RequestStatus,
+  Role,
+} from '../src/generated/prisma/enums';
 
 async function main() {
-  // 1. Users
-  const usersByEmail = new Map<string, { id: number; name: string }>();
-  for (const u of DEMO_USERS) {
-    const passwordHash = await bcrypt.hash(u.password, 10);
-    const user = await prisma.user.upsert({
-      where: { email: u.email },
-      update: { name: u.name, role: u.role, passwordHash, active: true },
-      create: { email: u.email, name: u.name, role: u.role, passwordHash, active: true },
-    });
-    usersByEmail.set(u.email, { id: user.id, name: user.name });
-  }
-  console.log(`Seeded ${usersByEmail.size} users.`);
+  console.log('Очищення попередніх даних у базі osbb_db_kurs...');
+  await prisma.$transaction([
+    prisma.payment.deleteMany(),
+    prisma.request.deleteMany(),
+    prisma.user.deleteMany(),
+    prisma.tariff.deleteMany(),
+    prisma.apartment.deleteMany(),
+  ]);
 
-  const owner = usersByEmail.get('owner@osbb.ua')!;
-  const staff = usersByEmail.get('staff@osbb.ua')!;
-  const petrenko = usersByEmail.get('petrenko@osbb.ua')!;
+  console.log('Створення квартир...');
+  const apt12 = await prisma.apartment.create({
+    data: { number: '12', entrance: 1, floor: 3, area: '54.80', roomsCount: 2 },
+  });
+  const apt18 = await prisma.apartment.create({
+    data: { number: '18', entrance: 1, floor: 5, area: '72.40', roomsCount: 3 },
+  });
+  const apt24 = await prisma.apartment.create({
+    data: { number: '24', entrance: 1, floor: 7, area: '38.60', roomsCount: 1 },
+  });
+  const apt35 = await prisma.apartment.create({
+    data: { number: '35', entrance: 2, floor: 2, area: '56.20', roomsCount: 2 },
+  });
+  const apt47 = await prisma.apartment.create({
+    data: { number: '47', entrance: 2, floor: 6, area: '76.90', roomsCount: 3 },
+  });
+  const apt52 = await prisma.apartment.create({
+    data: { number: '52', entrance: 2, floor: 8, area: '41.10', roomsCount: 1 },
+  });
 
-  // 2. Apartments
-  const demoApartments = [
-    { building: 'Будинок 1', number: '12', area: 50, ownerId: owner.id },
-    { building: 'Будинок 1', number: '13', area: 62.5, ownerId: petrenko.id },
-    { building: 'Будинок 1', number: '14', area: 48.2, ownerId: null },
-  ];
+  console.log('Створення тарифів ОСББ...');
+  const tariffMaintenance = await prisma.tariff.create({
+    data: {
+      name: 'Утримання будинку та прибудинкової території',
+      description: 'Прибирання під’їздів і двору, освітлення місць загального користування, обслуговування ліфтів та мереж',
+      unit: 'м²',
+      rate: '9.50',
+      active: true,
+      effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+    },
+  });
 
-  const apartmentsByNumber = new Map<string, { id: number; area: number }>();
-  for (const apt of demoApartments) {
-    const record = await prisma.apartment.upsert({
-      where: {
-        building_number: { building: apt.building, number: apt.number },
-      },
-      update: { area: apt.area, ownerId: apt.ownerId },
-      create: {
-        building: apt.building,
-        number: apt.number,
-        area: apt.area,
-        ownerId: apt.ownerId,
-      },
-    });
-    apartmentsByNumber.set(apt.number, { id: record.id, area: Number(record.area) });
-  }
-  console.log(`Seeded ${apartmentsByNumber.size} apartments.`);
+  const tariffWaste = await prisma.tariff.create({
+    data: {
+      name: 'Вивіз побутових відходів',
+      description: 'Регулярний вивіз твердих та великогабаритних побутових відходів',
+      unit: 'квартира',
+      rate: '65.00',
+      active: true,
+      effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+    },
+  });
 
-  // 3. Charge types
-  const demoChargeTypes: Array<{ name: string; method: ChargeMethod; rate: number }> = [
-    { name: 'Утримання будинку', method: ChargeMethod.per_m2, rate: 12.5 },
-    { name: 'Внесок на ремонт даху', method: ChargeMethod.fixed, rate: 150 },
-  ];
+  const tariffRepairFund = await prisma.tariff.create({
+    data: {
+      name: 'Внесок до резервного ремонтного фонду',
+      description: 'Накопичення коштів на поточний і капітальний ремонт даху, фасаду та інженерних комунікацій',
+      unit: 'м²',
+      rate: '3.20',
+      active: true,
+      effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+    },
+  });
 
-  const chargeTypes = [];
-  for (const ct of demoChargeTypes) {
-    const record = await prisma.chargeType.upsert({
-      where: { name: ct.name },
-      update: { method: ct.method, rate: ct.rate },
-      create: { name: ct.name, method: ct.method, rate: ct.rate },
-    });
-    chargeTypes.push(record);
-  }
-  console.log(`Seeded ${chargeTypes.length} charge types.`);
+  console.log('Створення адміністратора та мешканців...');
+  const admin = await prisma.user.create({
+    data: {
+      email: 'b.savchuk@osbb-zatyshok.ua',
+      passwordHash: await bcrypt.hash('Savchuk#Admin2026', 10),
+      name: 'Савчук Богдан Ігорович',
+      phone: '+380673451289',
+      role: Role.ADMIN,
+      active: true,
+    },
+  });
 
-  // 4. Charges (2026-10-01)
-  const chargeMonth = new Date('2026-10-01T00:00:00.000Z');
-  let chargeCount = 0;
-  for (const apt of apartmentsByNumber.values()) {
-    for (const ct of chargeTypes) {
-      const rate = Number(ct.rate);
-      const amount = ct.method === ChargeMethod.per_m2 ? round2(apt.area * rate) : round2(rate);
-      await prisma.charge.upsert({
-        where: {
-          apartmentId_chargeTypeId_month: {
-            apartmentId: apt.id,
-            chargeTypeId: ct.id,
-            month: chargeMonth,
-          },
-        },
-        update: { amount },
-        create: {
-          apartmentId: apt.id,
-          chargeTypeId: ct.id,
-          month: chargeMonth,
-          amount,
-        },
-      });
-      chargeCount++;
-    }
-  }
-  console.log(`Seeded ${chargeCount} charges.`);
-
-  // 5. Payments
-  const apt12 = apartmentsByNumber.get('12')!;
-  const apt13 = apartmentsByNumber.get('13')!;
-  const demoPayments = [
-    { apartmentId: apt12.id, date: new Date('2026-10-15T00:00:00.000Z'), amount: 775, note: 'Жовтень' },
-    { apartmentId: apt13.id, date: new Date('2026-10-20T00:00:00.000Z'), amount: 500, note: '' },
-  ];
-
-  let paymentCount = 0;
-  for (const p of demoPayments) {
-    const existing = await prisma.payment.findFirst({
-      where: {
-        apartmentId: p.apartmentId,
-        date: p.date,
-        amount: p.amount,
-        note: p.note,
-      },
-    });
-    if (!existing) {
-      await prisma.payment.create({ data: p });
-    }
-    paymentCount++;
-  }
-  console.log(`Seeded ${paymentCount} payments.`);
-
-  // 6. Requests & comments
-  const demoRequestTitle = 'Не світить лампа в під’їзді';
-  let request = await prisma.request.findFirst({
-    where: {
-      userId: owner.id,
+  const kovalchuk = await prisma.user.create({
+    data: {
+      email: 'o.kovalchuk@ukr.net',
+      passwordHash: await bcrypt.hash('Kovalchuk!12osbb', 10),
+      name: 'Ковальчук Оксана Петрівна',
+      phone: '+380504128834',
+      role: Role.RESIDENT,
+      active: true,
       apartmentId: apt12.id,
-      title: demoRequestTitle,
     },
   });
-  if (!request) {
-    request = await prisma.request.create({
-      data: {
-        userId: owner.id,
+
+  const melnyk = await prisma.user.create({
+    data: {
+      email: 't.melnyk@gmail.com',
+      passwordHash: await bcrypt.hash('Melnyk!18osbb', 10),
+      name: 'Мельник Тарас Васильович',
+      phone: '+380637894512',
+      role: Role.RESIDENT,
+      active: true,
+      apartmentId: apt18.id,
+    },
+  });
+
+  const lysenko = await prisma.user.create({
+    data: {
+      email: 'i.lysenko@ukr.net',
+      passwordHash: await bcrypt.hash('Lysenko!24osbb', 10),
+      name: 'Лисенко Ірина Миколаївна',
+      phone: '+380972349076',
+      role: Role.RESIDENT,
+      active: true,
+      apartmentId: apt24.id,
+    },
+  });
+
+  const bondarenko = await prisma.user.create({
+    data: {
+      email: 'd.bondarenko@gmail.com',
+      passwordHash: await bcrypt.hash('Bondarenko!35osbb', 10),
+      name: 'Бондаренко Дмитро Олександрович',
+      phone: '+380668913405',
+      role: Role.RESIDENT,
+      active: true,
+      apartmentId: apt35.id,
+    },
+  });
+
+  const shevchenko = await prisma.user.create({
+    data: {
+      email: 'n.shevchenko@ukr.net',
+      passwordHash: await bcrypt.hash('Shevchenko!47osbb', 10),
+      name: 'Шевченко Наталія Сергіївна',
+      phone: '+380935671198',
+      role: Role.RESIDENT,
+      active: true,
+      apartmentId: apt47.id,
+    },
+  });
+
+  console.log('Створення платежів та нарахувань...');
+  await prisma.payment.createMany({
+    data: [
+      // Квартира 12 (54.80 м²) — все вчасно сплачено за листопад, грудень очікує оплати
+      {
         apartmentId: apt12.id,
-        title: demoRequestTitle,
-        description: '3 поверх, друга секція.',
-        status: RequestStatus.in_progress,
-        createdAt: new Date('2026-11-18T10:00:00.000Z'),
+        userId: kovalchuk.id,
+        tariffId: tariffMaintenance.id,
+        amount: '520.60',
+        period: '2026-11',
+        status: PaymentStatus.PAID,
+        description: 'Утримання будинку за листопад 2026 (54.80 м² × 9.50 грн)',
+        dueDate: new Date('2026-11-20T23:59:59Z'),
+        paidAt: new Date('2026-11-14T10:25:00Z'),
       },
-    });
-  }
+      {
+        apartmentId: apt12.id,
+        userId: kovalchuk.id,
+        tariffId: tariffWaste.id,
+        amount: '65.00',
+        period: '2026-11',
+        status: PaymentStatus.PAID,
+        description: 'Вивіз побутових відходів за листопад 2026',
+        dueDate: new Date('2026-11-20T23:59:59Z'),
+        paidAt: new Date('2026-11-14T10:26:00Z'),
+      },
+      {
+        apartmentId: apt12.id,
+        userId: kovalchuk.id,
+        tariffId: tariffMaintenance.id,
+        amount: '520.60',
+        period: '2026-12',
+        status: PaymentStatus.PENDING,
+        description: 'Утримання будинку за грудень 2026 (54.80 м² × 9.50 грн)',
+        dueDate: new Date('2026-12-20T23:59:59Z'),
+      },
 
-  const demoCommentText = 'Передано електрику.';
-  const existingComment = await prisma.requestComment.findFirst({
-    where: {
-      requestId: request.id,
-      authorId: staff.id,
-      text: demoCommentText,
-    },
+      // Квартира 18 (72.40 м²) — листопад сплачено, ремонтний фонд сплачено, грудень очікує
+      {
+        apartmentId: apt18.id,
+        userId: melnyk.id,
+        tariffId: tariffMaintenance.id,
+        amount: '687.80',
+        period: '2026-11',
+        status: PaymentStatus.PAID,
+        description: 'Утримання будинку за листопад 2026 (72.40 м² × 9.50 грн)',
+        dueDate: new Date('2026-11-20T23:59:59Z'),
+        paidAt: new Date('2026-11-18T18:40:00Z'),
+      },
+      {
+        apartmentId: apt18.id,
+        userId: melnyk.id,
+        tariffId: tariffRepairFund.id,
+        amount: '231.68',
+        period: '2026-11',
+        status: PaymentStatus.PAID,
+        description: 'Ремонтний фонд за листопад 2026 (72.40 м² × 3.20 грн)',
+        dueDate: new Date('2026-11-20T23:59:59Z'),
+        paidAt: new Date('2026-11-18T18:41:00Z'),
+      },
+      {
+        apartmentId: apt18.id,
+        userId: melnyk.id,
+        tariffId: tariffMaintenance.id,
+        amount: '687.80',
+        period: '2026-12',
+        status: PaymentStatus.PENDING,
+        description: 'Утримання будинку за грудень 2026 (72.40 м² × 9.50 грн)',
+        dueDate: new Date('2026-12-20T23:59:59Z'),
+      },
+
+      // Квартира 24 (38.60 м²) — має прострочений платіж за жовтень та листопад
+      {
+        apartmentId: apt24.id,
+        userId: lysenko.id,
+        tariffId: tariffMaintenance.id,
+        amount: '366.70',
+        period: '2026-10',
+        status: PaymentStatus.OVERDUE,
+        description: 'Утримання будинку за жовтень 2026 (38.60 м² × 9.50 грн)',
+        dueDate: new Date('2026-10-20T23:59:59Z'),
+      },
+      {
+        apartmentId: apt24.id,
+        userId: lysenko.id,
+        tariffId: tariffMaintenance.id,
+        amount: '366.70',
+        period: '2026-11',
+        status: PaymentStatus.OVERDUE,
+        description: 'Утримання будинку за листопад 2026 (38.60 м² × 9.50 грн)',
+        dueDate: new Date('2026-11-20T23:59:59Z'),
+      },
+
+      // Квартира 35 (56.20 м²) — грудень вже оплачено наперед
+      {
+        apartmentId: apt35.id,
+        userId: bondarenko.id,
+        tariffId: tariffMaintenance.id,
+        amount: '533.90',
+        period: '2026-12',
+        status: PaymentStatus.PAID,
+        description: 'Утримання будинку за грудень 2026 (56.20 м² × 9.50 грн)',
+        dueDate: new Date('2026-12-20T23:59:59Z'),
+        paidAt: new Date('2026-12-05T09:12:00Z'),
+      },
+
+      // Квартира 47 (76.90 м²) — листопад прострочено, грудень очікує
+      {
+        apartmentId: apt47.id,
+        userId: shevchenko.id,
+        tariffId: tariffRepairFund.id,
+        amount: '246.08',
+        period: '2026-11',
+        status: PaymentStatus.OVERDUE,
+        description: 'Ремонтний фонд за листопад 2026 (76.90 м² × 3.20 грн)',
+        dueDate: new Date('2026-11-20T23:59:59Z'),
+      },
+      {
+        apartmentId: apt47.id,
+        userId: shevchenko.id,
+        tariffId: tariffMaintenance.id,
+        amount: '730.55',
+        period: '2026-12',
+        status: PaymentStatus.PENDING,
+        description: 'Утримання будинку за грудень 2026 (76.90 м² × 9.50 грн)',
+        dueDate: new Date('2026-12-20T23:59:59Z'),
+      },
+    ],
   });
-  if (!existingComment) {
-    await prisma.requestComment.create({
-      data: {
-        requestId: request.id,
-        authorId: staff.id,
-        text: demoCommentText,
-        createdAt: new Date('2026-11-19T09:00:00.000Z'),
+
+  console.log('Створення заявок мешканців...');
+  await prisma.request.createMany({
+    data: [
+      {
+        title: 'Підтікає стояк холодної води у ванній кімнаті',
+        description: 'На стику труби стояка холодної води з’явилася волога та краплі. Прошу направити сантехніка для огляду.',
+        category: 'Сантехніка',
+        status: RequestStatus.IN_PROGRESS,
+        priority: RequestPriority.HIGH,
+        adminComment: 'Майстра-сантехніка призначено на 16.12 о 11:00, попередньо узгоджено телефоном.',
+        authorId: kovalchuk.id,
+        apartmentId: apt12.id,
       },
-    });
-  }
-  console.log('Seeded demo request and comment.');
-
-  // 7. Announcements
-  const demoAnnouncements = [
-    {
-      title: 'Відключення води 27 листопада',
-      text: 'З 10:00 до 14:00 через планові роботи на мережі.',
-      publishedAt: new Date('2026-11-22T08:00:00.000Z'),
-      authorId: staff.id,
-    },
-    {
-      title: 'Загальні збори співвласників',
-      text: 'Збори відбудуться 5 грудня о 18:00 у дворі будинку.',
-      publishedAt: new Date('2026-11-15T08:00:00.000Z'),
-      authorId: staff.id,
-    },
-  ];
-
-  for (const a of demoAnnouncements) {
-    const existing = await prisma.announcement.findFirst({
-      where: { title: a.title },
-    });
-    if (!existing) {
-      await prisma.announcement.create({ data: a });
-    }
-  }
-  console.log(`Seeded ${demoAnnouncements.length} announcements.`);
-
-  // 8. Polls, options & votes
-  const pollQuestion = 'Чи погоджуєте встановлення відеонагляду в під’їздах?';
-  const closesAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-  closesAt.setUTCHours(0, 0, 0, 0);
-
-  let poll = await prisma.poll.findFirst({
-    where: { question: pollQuestion },
-    include: { options: true },
+      {
+        title: 'Не працює світильник на сходовому майданчику 5-го поверху',
+        description: 'У першому під’їзді на 5-му поверсі блимає та гасне LED-світильник біля ліфта.',
+        category: 'Електрика',
+        status: RequestStatus.RESOLVED,
+        priority: RequestPriority.MEDIUM,
+        adminComment: 'Електрик замінив драйвер LED-світильника, освітлення відновлено.',
+        authorId: melnyk.id,
+        apartmentId: apt18.id,
+        resolvedAt: new Date('2026-12-12T15:30:00Z'),
+      },
+      {
+        title: 'Сторонній шум під час руху ліфта у 1-му під’їзді',
+        description: 'Під час підйому між 4 та 6 поверхами чути металевий скрип у шахті ліфта.',
+        category: 'Ліфт',
+        status: RequestStatus.NEW,
+        priority: RequestPriority.URGENT,
+        authorId: lysenko.id,
+        apartmentId: apt24.id,
+      },
+      {
+        title: 'Нещільно зачиняються вхідні двері 2-го під’їзду',
+        description: 'Доводчик на вхідних дверях ослаб, через що двері не притягуються до магнітного замка домофона.',
+        category: 'Благоустрій',
+        status: RequestStatus.IN_PROGRESS,
+        priority: RequestPriority.MEDIUM,
+        adminComment: 'Замовлено регулювання доводчика у сервісної компанії «Домофон-Сервіс».',
+        authorId: bondarenko.id,
+        apartmentId: apt35.id,
+      },
+      {
+        title: 'Встановлення індивідуального паркувального бар’єра у дворі',
+        description: 'Прошу дозволити встановлення замкового паркувального бар’єра навпроти 2-го під’їзду.',
+        category: 'Благоустрій',
+        status: RequestStatus.REJECTED,
+        priority: RequestPriority.LOW,
+        adminComment: 'Відповідно до рішення загальних зборів ОСББ прибудинкова парковка є спільною без закріплення індивідуальних місць.',
+        authorId: shevchenko.id,
+        apartmentId: apt47.id,
+        resolvedAt: new Date('2026-12-10T17:00:00Z'),
+      },
+    ],
   });
 
-  if (!poll) {
-    poll = await prisma.poll.create({
-      data: {
-        question: pollQuestion,
-        closesAt,
-        authorId: staff.id,
-        options: {
-          create: [{ text: 'Так' }, { text: 'Ні' }, { text: 'Утримуюсь' }],
-        },
-      },
-      include: { options: true },
-    });
-  }
-
-  const yesOption = poll.options.find((opt) => opt.text === 'Так');
-  if (yesOption) {
-    await prisma.pollVote.upsert({
-      where: {
-        pollId_userId: { pollId: poll.id, userId: petrenko.id },
-      },
-      update: { optionId: yesOption.id },
-      create: {
-        pollId: poll.id,
-        optionId: yesOption.id,
-        userId: petrenko.id,
-      },
-    });
-  }
-  console.log('Seeded demo poll, options, and vote.');
-
-  // 9. Audit logs
-  const demoLogs = [
-    {
-      userId: staff.id,
-      userName: staff.name,
-      action: 'Сформовано нарахування',
-      details: '2026-10',
-      createdAt: new Date('2026-10-01T09:12:00.000Z'),
-    },
-    {
-      userId: staff.id,
-      userName: staff.name,
-      action: 'Зареєстровано оплату',
-      details: 'кв. 12: 775.00',
-      createdAt: new Date('2026-10-15T14:03:00.000Z'),
-    },
-  ];
-
-  for (const entry of demoLogs) {
-    const existing = await prisma.auditLog.findFirst({
-      where: {
-        action: entry.action,
-        details: entry.details,
-      },
-    });
-    if (!existing) {
-      await prisma.auditLog.create({ data: entry });
-    }
-  }
-  console.log(`Seeded ${demoLogs.length} audit log entries.`);
+  console.log(
+    `Готово! Створено: 6 квартир (вкл. вільну кв. ${apt52.number}), 3 тарифи, 1 ADMIN (${admin.email}), 5 RESIDENT, 11 платежів та 5 заявок.`,
+  );
 }
 
 main()
   .catch((err) => {
-    console.error('Seed error:', err);
+    console.error('Помилка під час заповнення БД (seed):', err);
     process.exit(1);
   })
   .finally(async () => {

@@ -6,22 +6,33 @@ export const createHttpError = (message: string, statusCode: number): AppError =
   return err;
 };
 
-export const round2 = (value: number): number => Math.round(value * 100) / 100;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DECIMAL_2_REGEX = /^\d+(\.\d{1,2})?$/;
 
-export const formatDateOnly = (date: Date): string => date.toISOString().slice(0, 10);
-
-export const formatDateTime = (date: Date): string =>
-  date.toISOString().replace('T', ' ').slice(0, 16);
-
-export const todayDateOnly = (): string => new Date().toISOString().slice(0, 10);
-
-export const apartmentLabel = (apartment: { building: string; number: string }): string =>
-  `${apartment.building}, кв. ${apartment.number}`;
+export const isValidEmail = (value: string): boolean => EMAIL_REGEX.test(value);
 
 export const parsePositiveInt = (value: unknown, fieldLabel: string): number => {
   const num = Number(value);
   if (!Number.isInteger(num) || num <= 0) {
-    throw createHttpError(`Некоректне значення: ${fieldLabel}`, 400);
+    throw createHttpError(`Некоректне значення поля "${fieldLabel}" (очікується ціле додатне число)`, 400);
   }
   return num;
+};
+
+export const parsePositiveDecimalString = (value: unknown, fieldLabel: string): string => {
+  if (value === null || value === undefined || value === '') {
+    throw createHttpError(`Поле "${fieldLabel}" є обов’язковим`, 400);
+  }
+  const raw = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
+  if (!DECIMAL_2_REGEX.test(raw)) {
+    throw createHttpError(
+      `Некоректне значення поля "${fieldLabel}" (очікується додатне число з точністю до 2 знаків після коми)`,
+      400,
+    );
+  }
+  const numeric = Number(raw);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    throw createHttpError(`Значення поля "${fieldLabel}" має бути більшим за 0`, 400);
+  }
+  return numeric.toFixed(2);
 };
